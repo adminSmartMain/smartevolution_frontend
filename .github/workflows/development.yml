@@ -33,6 +33,8 @@ jobs:
             cd "${{ secrets.TEST_FOLDER }}"
             echo "Pulling latest changes from development branch..."
             git pull origin development
+            echo '${{ secrets.DOT_ENV_TEST }}' > .env
+            chmod 600 .env
             sudo docker compose --env-file docker.env up --build -d
 
       - name: Notify on failure
