@@ -18,6 +18,24 @@ test("muestra el formulario de inicio de sesión", async ({ page }) => {
   );
 });
 
+test("mantiene los campos utilizables en una pantalla móvil", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/auth/login");
+  const email = page.getByLabel("Correo electrónico");
+  const password = page.getByLabel("Contraseña", { exact: true });
+  await email.fill("usuario@example.com");
+  await password.fill("contraseña123");
+  await page.getByRole("button", { name: "Mostrar contraseña" }).click();
+  await expect(password).toHaveAttribute("type", "text");
+  await expect(password).toHaveValue("contraseña123");
+  const metrics = await page.evaluate(() => ({
+    pageWidth: document.documentElement.scrollWidth,
+    viewportWidth: document.documentElement.clientWidth,
+  }));
+  expect(metrics.pageWidth).toBeLessThanOrEqual(metrics.viewportWidth);
+  await expect(page.getByRole("button", { name: "Entrar" })).toBeVisible();
+});
+
 test("bloquea doble envío mientras el login está en curso", async ({ page }) => {
   let requests = 0;
   let releaseRequest;
