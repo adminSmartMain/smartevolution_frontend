@@ -22,7 +22,7 @@ export default function Home() {
     sx={{
       display: "flex",
       flexDirection: "column",
-      justifyContent: { xs: "flex-start", md: "center" },
+      justifyContent: "center",
       alignItems: "center",
       background: "linear-gradient(160deg, #f8fafc 0%, #edf5f7 100%)",
       minHeight: "100vh",
@@ -31,12 +31,13 @@ export default function Home() {
     }}
   >
       <Box sx={{ width: "100%", maxWidth: 440 }}>
-        <Image
+        <Box sx={{ maxWidth: 312, width: "100%" }}><Image
           src="/assets/Icono Smart + Texto.svg"
           height={78}
           width={312}
           alt="Smart Evolution"
-        />
+          layout="responsive"
+        /></Box>
         <Typography component="p" sx={{ color: "#0089b6", fontSize: "0.75rem", fontWeight: 700, letterSpacing: "0.18em", mt: 6, mb: 1, textTransform: "uppercase" }}>
           Portal de administración
         </Typography>
@@ -58,7 +59,7 @@ export default function Home() {
         backgroundSize: "cover", // Ajustar la imagen a la pantalla
         backgroundPosition: "center", // Centrar la imagen
         backgroundRepeat: "no-repeat", // Evitar repetición
-        display: "flex",
+        display: { xs: "none", md: "flex" },
         alignItems: "flex-end",
         p: { xs: 3, md: 8 },
         position: "relative",

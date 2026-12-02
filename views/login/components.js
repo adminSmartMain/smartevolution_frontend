@@ -1,10 +1,9 @@
-import { VisibilityOffOutlined, VisibilityOutlined } from "@mui/icons-material";
+import { LockOutlined, MailOutline, VisibilityOffOutlined, VisibilityOutlined } from "@mui/icons-material";
 import CircularProgress from "@mui/material/CircularProgress";
-import { Box, FormControl, IconButton, InputAdornment, Typography } from "@mui/material";
+import { Box, FormControl, IconButton, InputAdornment, TextField, Typography } from "@mui/material";
 import React, { useState } from "react";
 
 import MuiButton from "@styles/buttons/button";
-import MuiTextField from "@styles/fields";
 import HelperText from "@styles/helperText";
 import CaptchaGate from "./CaptchaGate";
 
@@ -19,12 +18,25 @@ export const InputAdornments = ({
 }) => {
   const [showPassword, setShowPassword] = useState(false);
   const formDisabled = loading || isSubmitting || cooldownSeconds > 0;
-  const fieldStyles = (hasError) => ({
-    backgroundColor: "#fff",
-    border: hasError ? "1.5px solid #d14343" : "1px solid #c9d6e2",
-    borderRadius: 2,
-    "&:focus-within": { borderColor: "#008bb8", boxShadow: "0 0 0 3px rgba(0, 139, 184, 0.13)" },
-  });
+  const fieldStyles = {
+    "& .MuiOutlinedInput-root": {
+      minHeight: 52,
+      borderRadius: 2,
+      backgroundColor: "#fff",
+      "& fieldset": { borderColor: "#c9d6e2" },
+      "&:hover fieldset": { borderColor: "#008bb8" },
+      "&.Mui-focused": { boxShadow: "0 0 0 3px rgba(0, 139, 184, 0.13)" },
+      "&.Mui-focused fieldset": { borderColor: "#008bb8", borderWidth: 1 },
+    },
+    "& .MuiOutlinedInput-input": {
+      minWidth: 0,
+      padding: "14px 0",
+      fontSize: "1rem",
+      color: "#20385d",
+      "&::placeholder": { color: "#8296aa", opacity: 1 },
+      "&:-webkit-autofill": { WebkitBoxShadow: "0 0 0 100px #fff inset", WebkitTextFillColor: "#20385d", borderRadius: 0 },
+    },
+  };
 
   return (
     <>
@@ -38,15 +50,14 @@ export const InputAdornments = ({
         <Box sx={{ mt: 4, width: "100%" }}>
           <FormControl fullWidth sx={{ mb: 2 }}>
             <Typography component="label" htmlFor="email" sx={{ color: "#20385d", fontSize: "0.9rem", fontWeight: 500, mb: 0.75 }}>Correo electrónico</Typography>
-            <MuiTextField id="email" placeholder="Ingresa tu correo electrónico" name="email" type="email" onChange={formik.handleChange} onBlur={formik.handleBlur} value={formik.values.email} disabled={formDisabled} variant="standard" fullWidth InputProps={{ disableUnderline: true, sx: { px: 2, py: 0.55 } }} error={formik.touched.email && Boolean(formik.errors.email)} sx={fieldStyles(formik.touched.email && Boolean(formik.errors.email))} />
+            <TextField id="email" placeholder="Ingresa tu correo electrónico" name="email" type="email" autoComplete="username" onChange={formik.handleChange} onBlur={formik.handleBlur} value={formik.values.email} disabled={formDisabled} fullWidth InputProps={{ startAdornment: <InputAdornment position="start"><MailOutline fontSize="small" sx={{ color: "#007fa8" }} /></InputAdornment> }} error={formik.touched.email && Boolean(formik.errors.email)} sx={fieldStyles} />
             <HelperText>{formik.touched.email && formik.errors.email}</HelperText>
           </FormControl>
 
           <FormControl fullWidth sx={{ mb: 1 }}>
             <Typography component="label" htmlFor="password" sx={{ color: "#20385d", fontSize: "0.9rem", fontWeight: 500, mb: 0.75 }}>Contraseña</Typography>
-            <MuiTextField id="password" placeholder="Ingresa tu contraseña" name="password" type={showPassword ? "text" : "password"} onChange={formik.handleChange} onBlur={formik.handleBlur} value={formik.values.password} disabled={formDisabled} variant="standard" fullWidth error={formik.touched.password && Boolean(formik.errors.password)} sx={fieldStyles(formik.touched.password && Boolean(formik.errors.password))} InputProps={{
-              disableUnderline: true,
-              sx: { pl: 2, pr: 0.5, py: 0.55 },
+            <TextField id="password" placeholder="Ingresa tu contraseña" name="password" type={showPassword ? "text" : "password"} autoComplete="current-password" onChange={formik.handleChange} onBlur={formik.handleBlur} value={formik.values.password} disabled={formDisabled} fullWidth error={formik.touched.password && Boolean(formik.errors.password)} sx={fieldStyles} InputProps={{
+              startAdornment: <InputAdornment position="start"><LockOutlined fontSize="small" sx={{ color: "#007fa8" }} /></InputAdornment>,
               endAdornment: <InputAdornment position="end"><IconButton aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"} onClick={() => setShowPassword((visible) => !visible)} onMouseDown={(event) => event.preventDefault()} disabled={formDisabled} edge="end">{showPassword ? <VisibilityOffOutlined sx={{ color: "#007fa8" }} /> : <VisibilityOutlined sx={{ color: "#007fa8" }} />}</IconButton></InputAdornment>,
             }} />
             <HelperText>{formik.touched.password && formik.errors.password}</HelperText>
