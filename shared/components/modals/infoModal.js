@@ -16,6 +16,8 @@ import { useRouter } from 'next/router';
 
 const CHRISTMAS_IMAGE =
   'https://devsmartevolution.s3.us-east-1.amazonaws.com/Imagenes/2026.gif';
+// Activar cuando esté disponible la nueva imagen navideña.
+const CHRISTMAS_MESSAGE_ENABLED = false;
 
 const SecurityDialog = () => {
   const theme = useTheme();
@@ -71,7 +73,7 @@ const SecurityDialog = () => {
         }
       }}
     >
-      {isDecember ? (
+      {CHRISTMAS_MESSAGE_ENABLED && isDecember ? (
         // 🎄 DICIEMBRE → TARJETA NAVIDAD
         <>
           <DialogContent
