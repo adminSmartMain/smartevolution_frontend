@@ -8,6 +8,7 @@ export default function CaptchaGate({ onToken }) {
   const onTokenRef = useRef(onToken);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [widgetSize, setWidgetSize] = useState(null);
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "";
 
   useEffect(() => {
@@ -16,9 +17,24 @@ export default function CaptchaGate({ onToken }) {
 
   useEffect(() => {
     if (!siteKey || !container.current) return undefined;
+    const element = container.current;
+    const updateSize = () => setWidgetSize(element.clientWidth >= 300 ? "flexible" : "compact");
+    updateSize();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", updateSize);
+      return () => window.removeEventListener("resize", updateSize);
+    }
+    const observer = new ResizeObserver(updateSize);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [siteKey]);
+
+  useEffect(() => {
+    if (!siteKey || !container.current || !widgetSize) return undefined;
 
     let active = true;
     let widgetId;
+    onTokenRef.current("");
     let script = document.querySelector(`script[src="${SCRIPT_URL}"]`);
     const handleError = () => {
       if (!active) return;
@@ -30,8 +46,9 @@ export default function CaptchaGate({ onToken }) {
       try {
         widgetId = window.turnstile.render(container.current, {
           sitekey: siteKey,
-          size: "compact",
-          appearance: "interaction-only",
+          size: widgetSize,
+          theme: "light",
+          appearance: "always",
           callback: (token) => {
             if (active) {
               setError(false);
@@ -63,7 +80,7 @@ export default function CaptchaGate({ onToken }) {
       script.removeEventListener("error", handleError);
       if (widgetId !== undefined && window.turnstile) window.turnstile.remove(widgetId);
     };
-  }, [siteKey, attempt]);
+  }, [siteKey, attempt, widgetSize]);
 
   const retry = () => {
     const script = document.querySelector(`script[src="${SCRIPT_URL}"]`);
