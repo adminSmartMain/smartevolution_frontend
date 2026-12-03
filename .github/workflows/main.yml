@@ -21,13 +21,8 @@ jobs:
           script: |
             set -e
             cd "${{secrets.PROD_FOLDER}}"
-            git pull origin main
-            rm -rf .next
-            rm -rf node_modules
-            rm -rf package-lock.json
-            npm i
+            git pull --ff-only origin main
             echo "${{ secrets.DOT_ENV_PROD }}" > .env
             chmod 600 .env
-            npm run build
             sudo docker compose --env-file docker.env up --build -d
             exit
