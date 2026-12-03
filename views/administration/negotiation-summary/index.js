@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useEffect } from "react";
 import { ToastContainer } from "react-toastify";
 
@@ -19,6 +19,7 @@ import {
 
 import { useFormik } from "formik";
 import { object, string } from "yup";
+import { format } from "date-fns";
 
 export default function FinancialProf() {
   const router = useRouter();
@@ -30,23 +31,19 @@ export default function FinancialProf() {
   }, [router.query]);
 
 
-  console.log(router.query.opId)
   
   const initialValues = {
     id: null,
     opId: router.query.opId,
     description: "",
     amount: null,
-    date: `${new Date().getFullYear()}-${
-      new Date().getMonth() + 1
-    }-${new Date().getDate()}`,
+    date: format(new Date(), "yyyy-MM-dd"),
     third: null,
     accountingControl: null,
     typeExpenditure: null,
     modify: false,
   };
 
-  console.log(initialValues)
   const validationSchema = object({
     description: string("Ingresa una descripción").required(
       "La descripción es requerida"
@@ -73,6 +70,7 @@ export default function FinancialProf() {
 
 
   const [pendingAccounts, setPendingAccounts] = useState([]);
+  const loadedPendingAccounts = useRef([]);
 
   const {
     fetch: fetchSummaryByID,
@@ -89,7 +87,7 @@ export default function FinancialProf() {
 
   useEffect(() => {
     if (dataSummaryByID) {
-      console.log(dataSummaryByID)
+      loadedPendingAccounts.current = (dataSummaryByID?.data?.pendingAccounts || []).map(({ id, updated_at }) => ({ id, updated_at }));
 
       setPendingAccounts(dataSummaryByID?.data?.pendingAccounts);
       setDeposits(dataSummaryByID?.data?.emitterDeposits);
@@ -104,16 +102,15 @@ export default function FinancialProf() {
 
     onSubmit: (values) => {
       if (!values.modify) {
-        console.log(pendingAccounts)
         setPendingAccounts([...pendingAccounts, values]);
-        Toast("Descuento agregado", "success");
+        Toast("Descuento añadido. Guarda el resumen para registrarlo.", "success");
       } else {
         const index = pendingAccounts.findIndex(
           (item) => item.id === values.id
         );
         pendingAccounts[index] = values;
         setPendingAccounts([...pendingAccounts]);
-        Toast("Descuento modificado", "success");
+        Toast("Descuento modificado en el formulario. Guarda el resumen para registrarlo.", "success");
       }
       formik.resetForm();
     },
@@ -253,6 +250,7 @@ useEffect(() => {
         formik2={formik2}
         ToastContainer={ToastContainer}
         PendingAccounts={pendingAccounts}
+        expectedPendingAccounts={loadedPendingAccounts.current}
         handleDeletePendingAccount={handleDeletePendingAccount}
         handleDeleteDeposits={handleDeleteDeposits}
         option={option}

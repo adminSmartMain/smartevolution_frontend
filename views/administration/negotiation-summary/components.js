@@ -77,6 +77,7 @@ export const NegotiationSummary = ({
   ToastContainer,
   Deposits,
   PendingAccounts,
+  expectedPendingAccounts,
   handleDeletePendingAccount,
   handleDeleteDeposits,
   option,
@@ -296,7 +297,6 @@ useEffect(() => {
 // REEMPLAZA los useEffects de observations y billId con este único useEffect
 useEffect(() => {
   if (data) {
-    console.log("Datos cargados:", data);
     
     const depositData = data?.data?.emitterDeposits || [];
     setDeposit(depositData);
@@ -692,7 +692,6 @@ useEffect(() => {
     if (billIdValue && billIdValue.startsWith("FE-")) {
       const valueWithoutPrefix = billIdValue.replace('FE-', '');
       setBillId(valueWithoutPrefix);
-      console.log("BillId cargado desde API:", valueWithoutPrefix);
     } else if (billIdValue) {
       // Si por alguna razón no tiene "FE-", usar el valor completo
       setBillId(billIdValue);
@@ -704,7 +703,6 @@ useEffect(() => {
   // También cargar observations en modo modify
   if (option === "modify" && dataSummaryByID?.data?.observations) {
     setObservations(dataSummaryByID.data.observations);
-    console.log("Observations cargadas desde API:", dataSummaryByID.data.observations);
   }
 }, [dataSummaryByID, option]);
 
@@ -724,7 +722,12 @@ const handleButtonClick = () => {
   };
 
   if (option === "modify") {
-    fetchModifySummary(updatedNegotiationData, id);
+    fetchModifySummary({
+      opId: updatedNegotiationData.opId,
+      observations: updatedNegotiationData.observations,
+      pendingAccounts: updatedNegotiationData.pendingAccounts,
+      expectedPendingAccounts,
+    }, id);
   } else {
     fetchCreateSummary(updatedNegotiationData);
   }
