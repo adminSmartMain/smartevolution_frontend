@@ -13,6 +13,7 @@ export const InputAdornments = ({
   loading,
   isSubmitting,
   captchaRequired,
+  captchaGeneration,
   onCaptchaToken,
   cooldownSeconds = 0,
 }) => {
@@ -63,13 +64,13 @@ export const InputAdornments = ({
             <HelperText>{formik.touched.password && formik.errors.password}</HelperText>
           </FormControl>
 
-          {captchaRequired && <CaptchaGate onToken={onCaptchaToken} />}
+          {captchaRequired && <CaptchaGate key={captchaGeneration} onToken={onCaptchaToken} />}
 
           <Box display="flex" justifyContent="flex-end" sx={{ mb: 3, mt: 1 }}>
             <Typography component="a" href="/auth/forgotPassword" sx={{ color: "#007fa8", fontSize: "0.88rem", fontWeight: 500, textDecoration: "none", "&:hover": { textDecoration: "underline" } }}>¿Olvidaste tu contraseña?</Typography>
           </Box>
 
-          <MuiButton variant="contained" fullWidth disabled={formDisabled} sx={{ minHeight: 48, backgroundColor: "#008dbb", color: "#fff", fontSize: "0.95rem", fontWeight: 700, textTransform: "none", borderRadius: 2, boxShadow: "0 8px 18px rgba(0, 120, 165, 0.22)", "&:hover": { backgroundColor: "#00789f" } }} type="submit">
+          <MuiButton variant="contained" fullWidth disabled={formDisabled || (captchaRequired && !formik.values.captcha_token)} sx={{ minHeight: 48, backgroundColor: "#008dbb", color: "#fff", fontSize: "0.95rem", fontWeight: 700, textTransform: "none", borderRadius: 2, boxShadow: "0 8px 18px rgba(0, 120, 165, 0.22)", "&:hover": { backgroundColor: "#00789f" } }} type="submit">
             {loading || isSubmitting ? <CircularProgress size={18} color="inherit" aria-label="Iniciando sesión" /> : cooldownSeconds > 0 ? `Espera ${cooldownSeconds}s` : "Entrar"}
           </MuiButton>
         </Box>
