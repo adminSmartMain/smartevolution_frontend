@@ -1,11 +1,13 @@
-import { useEffect, useRef } from "react";
-import { Box } from "@mui/material";
+import { useEffect, useRef, useState } from "react";
+import { Box, Button } from "@mui/material";
+
+const SCRIPT_URL = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
 export default function CaptchaGate({ onToken }) {
   const container = useRef(null);
   const onTokenRef = useRef(onToken);
-  // CAPTCHA is opt-in by environment.  No provider key is embedded in the
-  // client: production supplies it through NEXT_PUBLIC_TURNSTILE_SITE_KEY.
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "";
 
   useEffect(() => {
@@ -14,43 +16,73 @@ export default function CaptchaGate({ onToken }) {
 
   useEffect(() => {
     if (!siteKey || !container.current) return undefined;
+
+    let active = true;
     let widgetId;
-    const render = () => {
-      if (!window.turnstile || !container.current) return;
-      widgetId = window.turnstile.render(container.current, {
-        sitekey: siteKey,
-        // Invisible Turnstile keeps the login screen clean. Cloudflare only
-        // interrupts when it detects a real challenge is necessary.
-        size: "invisible",
-        callback: (token) => onTokenRef.current(token),
-        "expired-callback": () => onTokenRef.current(""),
-        "error-callback": () => onTokenRef.current(""),
-      });
+    let script = document.querySelector(`script[src="${SCRIPT_URL}"]`);
+    const handleError = () => {
+      if (!active) return;
+      onTokenRef.current("");
+      setError(true);
     };
-    const existing = document.querySelector('script[src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"]');
-    if (existing) {
-      render();
-      return () => {
-        if (widgetId !== undefined && window.turnstile) window.turnstile.remove(widgetId);
-      };
+    const render = () => {
+      if (!active || !window.turnstile || !container.current || widgetId !== undefined) return;
+      try {
+        widgetId = window.turnstile.render(container.current, {
+          sitekey: siteKey,
+          size: "compact",
+          appearance: "interaction-only",
+          callback: (token) => {
+            if (active) {
+              setError(false);
+              onTokenRef.current(token);
+            }
+          },
+          "expired-callback": () => onTokenRef.current(""),
+          "error-callback": handleError,
+        });
+      } catch (_error) {
+        handleError();
+      }
+    };
+
+    if (!script) {
+      script = document.createElement("script");
+      script.src = SCRIPT_URL;
+      script.async = true;
+      script.defer = true;
+      document.head.appendChild(script);
     }
-    const script = document.createElement("script");
-    script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-    script.async = true;
-    script.defer = true;
-    script.onload = render;
-    document.head.appendChild(script);
+    script.addEventListener("load", render);
+    script.addEventListener("error", handleError);
+    if (window.turnstile) render();
+
     return () => {
+      active = false;
+      script.removeEventListener("load", render);
+      script.removeEventListener("error", handleError);
       if (widgetId !== undefined && window.turnstile) window.turnstile.remove(widgetId);
     };
-  }, [siteKey]);
+  }, [siteKey, attempt]);
 
-  // Do not disclose configuration specifics.  Backend logs and audit events
-  // carry the operational reason when a required provider is unavailable.
+  const retry = () => {
+    const script = document.querySelector(`script[src="${SCRIPT_URL}"]`);
+    if (script && !window.turnstile) script.remove();
+    setError(false);
+    setAttempt((current) => current + 1);
+  };
+
   if (!siteKey) {
     return <Box role="alert" sx={{ color: "error.main", fontSize: "0.75rem", mt: 1 }}>
       La verificación de seguridad no está disponible temporalmente. Intenta más tarde.
     </Box>;
   }
-  return <Box ref={container} aria-hidden="true" sx={{ height: 0, overflow: "hidden" }} />;
+
+  return <Box sx={{ mt: 1 }}>
+    <Box ref={container} />
+    {error && <Box role="alert" sx={{ color: "error.main", fontSize: "0.75rem" }}>
+      No se pudo completar la verificación de seguridad.
+      <Button type="button" size="small" onClick={retry}>Reintentar verificación</Button>
+    </Box>}
+  </Box>;
 }

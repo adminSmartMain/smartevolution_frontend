@@ -27,6 +27,7 @@ export const InputV = () => {
   const loginInFlight = useRef(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [captchaRequired, setCaptchaRequired] = useState(false);
+  const [captchaGeneration, setCaptchaGeneration] = useState(0);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
 
   // Effects
@@ -91,6 +92,11 @@ export const InputV = () => {
       // useFetch resolves both success and failure into state; the effect
       // above releases this synchronous guard once the request settles.
       await loginFetch(values);
+      // Turnstile tokens are single-use, even when credentials are rejected.
+      if (values.captcha_token) {
+        formik.setFieldValue("captcha_token", "");
+        setCaptchaGeneration((current) => current + 1);
+      }
     },
   });
 
@@ -129,6 +135,7 @@ export const InputV = () => {
         loading={Loading}
         isSubmitting={isSubmitting}
         captchaRequired={captchaRequired}
+        captchaGeneration={captchaGeneration}
         onCaptchaToken={handleCaptchaToken}
         cooldownSeconds={cooldownSeconds}
       />
