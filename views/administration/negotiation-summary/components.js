@@ -1,5 +1,5 @@
 import { getAccessToken } from "@lib/auth/session";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Axios from "axios";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -77,6 +77,7 @@ export const NegotiationSummary = ({
   ToastContainer,
   Deposits,
   PendingAccounts,
+  expectedPendingAccounts,
   handleDeletePendingAccount,
   handleDeleteDeposits,
   option,
@@ -132,8 +133,26 @@ export const NegotiationSummary = ({
 // Estados para billId
 
   const [manualAdjustment, setManualAdjustment] = useState(0);
+  const adjustmentLoadedFor = useRef(null);
   const [observations, setObservations] = useState("");
   const [deposit, setDeposit] = useState([]);
+  const currentSummary = option === "modify" ? dataSummaryByID?.data : null;
+  const moneyValue = (value) => Number(value) || 0;
+  const discountTotal = PendingAccounts.reduce((total, item) => total + moneyValue(item.amount), 0);
+  const operationValues = currentSummary || NegotiationSummaryData;
+  const totalToDisburse = Math.round(
+    moneyValue(operationValues.valueToDiscount) - moneyValue(operationValues.investorDiscount) -
+    moneyValue(operationValues.billValue) - discountTotal
+  );
+  const totalDeposited = (deposit || []).reduce((total, item) => total + moneyValue(item.amount), 0);
+  const pendingToDisburse = totalToDisburse - totalDeposited - moneyValue(manualAdjustment);
+
+  useEffect(() => {
+    if (option === "modify" && currentSummary?.id && adjustmentLoadedFor.current !== currentSummary.id) {
+      setManualAdjustment(moneyValue(currentSummary.manualAdjustment));
+      adjustmentLoadedFor.current = currentSummary.id;
+    }
+  }, [option, currentSummary?.id, currentSummary?.manualAdjustment]);
 
 
  // Añade este estado
@@ -296,7 +315,6 @@ useEffect(() => {
 // REEMPLAZA los useEffects de observations y billId con este único useEffect
 useEffect(() => {
   if (data) {
-    console.log("Datos cargados:", data);
     
     const depositData = data?.data?.emitterDeposits || [];
     setDeposit(depositData);
@@ -692,7 +710,6 @@ useEffect(() => {
     if (billIdValue && billIdValue.startsWith("FE-")) {
       const valueWithoutPrefix = billIdValue.replace('FE-', '');
       setBillId(valueWithoutPrefix);
-      console.log("BillId cargado desde API:", valueWithoutPrefix);
     } else if (billIdValue) {
       // Si por alguna razón no tiene "FE-", usar el valor completo
       setBillId(billIdValue);
@@ -704,7 +721,6 @@ useEffect(() => {
   // También cargar observations en modo modify
   if (option === "modify" && dataSummaryByID?.data?.observations) {
     setObservations(dataSummaryByID.data.observations);
-    console.log("Observations cargadas desde API:", dataSummaryByID.data.observations);
   }
 }, [dataSummaryByID, option]);
 
@@ -724,7 +740,12 @@ const handleButtonClick = () => {
   };
 
   if (option === "modify") {
-    fetchModifySummary(updatedNegotiationData, id);
+    fetchModifySummary({
+      opId: updatedNegotiationData.opId,
+      observations: updatedNegotiationData.observations,
+      pendingAccounts: updatedNegotiationData.pendingAccounts,
+      expectedPendingAccounts,
+    }, id);
   } else {
     fetchCreateSummary(updatedNegotiationData);
   }
@@ -2300,7 +2321,7 @@ const handleButtonGoToSummaryClick = () => {
                   {PendingAccounts.length > 0 ? (
                     <ValueFormat
                       prefix="$ "
-                      value={PendingAccounts.reduce((a, b) => a + b.amount, 0)}
+                      value={discountTotal}
                     />
                   ) : (
                     <ValueFormat prefix="$ " value={0} />
@@ -2349,17 +2370,7 @@ const handleButtonGoToSummaryClick = () => {
                   p="6px"
                   bgcolor="#EFEFEF"
                 >
-                  {PendingAccounts.length > 0 ? (
-                    <ValueFormat
-                      prefix="$ "
-                      value={
-                        PendingAccounts.reduce((a, b) => a + b.amount, 0) +
-                        (manualAdjustment || 0)
-                      }
-                    />
-                  ) : (
-                    <ValueFormat prefix="$ " value={0} />
-                  )}
+                  <ValueFormat prefix="$ " value={discountTotal + moneyValue(manualAdjustment)} />
                 </Typography>
               </Box>
             </Box>
@@ -2373,7 +2384,7 @@ const handleButtonGoToSummaryClick = () => {
               <InputTitles sx={{ fontSize: "16px" }}>
                 <ValueFormat
                   prefix="$ "
-                  value={NegotiationSummaryData?.total}
+                  value={totalToDisburse}
                 />
               </InputTitles>
             </Box>
@@ -2388,7 +2399,7 @@ const handleButtonGoToSummaryClick = () => {
                 <ValueFormat
                   prefix="$ "
                   value={
-                    NegotiationSummaryData?.pendingToDeposit 
+                    pendingToDisburse
                   }
                 />
               </InputTitles>

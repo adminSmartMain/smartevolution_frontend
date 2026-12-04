@@ -46,7 +46,6 @@ export const GetRiskProfile = async (data) => {
       authorization: "Bearer " + getAccessToken(),
     },
   });
-  console.log(`${API_URL}/riskProfile/client/${data}`)
   return res.data;
 };
 
@@ -63,7 +62,6 @@ export const RegisterDepositQuery = async (data) => {
 };
 
 export const DeleteDepositById = async (id) => {
-  console.log("id a eliminar",id)
   const res = await Axios.delete(`${API_URL}/emitter-deposit/${id}`, {
     headers: {
       authorization: "Bearer " + getAccessToken(),
