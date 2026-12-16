@@ -157,19 +157,12 @@ export const NegotiationSummary = ({
 
  // Añade este estado
 const [idFromUrl, setIdFromUrl] = useState(false);
-// Función para manejar cambios en el billId
-// Estados para billId - SIEMPRE con prefijo
-const [billId, setBillId] = useState("");
-
-
-
-// Función para obtener el billId completo
-const getFullBillId = () => {
-  if (!billId || billId.trim() === "") {
-    return "FE-";
-  }
-  return `FE-${billId}`;
-};
+// Una recarga de los descuentos no debe sobrescribir la factura en edición.
+const [billDraft, setBillDraft] = useState(null);
+const billKey = option === "modify" ? id : OpID;
+const savedBillId = (currentSummary?.billId || "").replace(/^FE-/i, "");
+const billId = billDraft && billDraft.key === billKey ? billDraft.value : savedBillId;
+const getFullBillId = () => billId ? `FE-${billId}` : "";
 // Actualiza el useEffect
 useEffect(() => {
   if (router && router.query.opId ) {
@@ -701,23 +694,7 @@ const handleObservations = (e) => {
     setOpen5([false, null]);
   };
 
-// Actualiza el useEffect para modo "modify" del billId
 useEffect(() => {
-  if (option === "modify" && dataSummaryByID?.data?.billId) {
-    const billIdValue = dataSummaryByID.data.billId;
-    
-    // Extraer la parte después de "FE-" (puede contener letras y números)
-    if (billIdValue && billIdValue.startsWith("FE-")) {
-      const valueWithoutPrefix = billIdValue.replace('FE-', '');
-      setBillId(valueWithoutPrefix);
-    } else if (billIdValue) {
-      // Si por alguna razón no tiene "FE-", usar el valor completo
-      setBillId(billIdValue);
-    } else {
-      setBillId(""); // Vacío si no hay valor
-    }
-  }
-  
   // También cargar observations en modo modify
   if (option === "modify" && dataSummaryByID?.data?.observations) {
     setObservations(dataSummaryByID.data.observations);
@@ -731,17 +708,15 @@ const handleButtonClick = () => {
     return;
   }
 
-  // Siempre enviar con formato "FE-XXXX"
-  const fullBillId = getFullBillId();
-
   const updatedNegotiationData = {
     ...NegotiationSummaryData,
-    billId: fullBillId, // Siempre tendrá "FE-" + números
+    billId: getFullBillId(),
   };
 
   if (option === "modify") {
     fetchModifySummary({
       opId: updatedNegotiationData.opId,
+      ...(billId !== savedBillId && { billId: updatedNegotiationData.billId }),
       observations: updatedNegotiationData.observations,
       pendingAccounts: updatedNegotiationData.pendingAccounts,
       expectedPendingAccounts,
@@ -1969,7 +1944,7 @@ const handleButtonGoToSummaryClick = () => {
       // Remover solo caracteres no deseados, mantener alfanumérico y guiones
       const value = e.target.value.toUpperCase()
         .replace(/[^A-Z0-9\-_]/g, ''); // Solo permite letras, números, guiones y guiones bajos
-      setBillId(value);
+      setBillDraft({ key: billKey, value: value.replace(/^FE-/, "") });
     }}
     placeholder="Número de factura"
     sx={{
