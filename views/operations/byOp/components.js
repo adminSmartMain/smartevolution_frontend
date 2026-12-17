@@ -1,3 +1,4 @@
+import { LoadingRows } from "@components/TableLoading";
 import { useEffect, useState} from "react";
 import { ToastContainer } from "react-toastify";
 import { useRouter } from 'next/router';
@@ -40,65 +41,7 @@ import Pagination from '@mui/material/Pagination';
 import CircularProgress from '@mui/material/CircularProgress';
 import { Tooltip } from "@mui/material";
 // Estilos
-import Skeleton from '@mui/material/Skeleton';
-const TableSkeleton = ({ rows = 15, columns = 9 }) => {
-  return (
-    <Box
-      sx={{
-        border: '1px solid #e0e0e0',
-        borderRadius: '4px',
-        overflow: 'hidden',
-      }}
-    >
-      {/* Header */}
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: `repeat(${columns}, 1fr)`,
-          backgroundColor: '#f5f5f5',
-          borderBottom: '2px solid #e0e0e0',
-          px: 2,
-          py: 1,
-        }}
-      >
-        {Array.from({ length: columns }).map((_, i) => (
-          <Skeleton
-            key={i}
-            variant="text"
-            height={40}
-            sx={{ mx: 1 }}
-          />
-        ))}
-      </Box>
 
-      {/* Rows */}
-      {Array.from({ length: rows }).map((_, rowIndex) => (
-        <Box
-          key={rowIndex}
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: `repeat(${columns}, 1fr)`,
-            px: 2,
-            py: 1,
-            borderBottom: '1px solid #f0f0f0',
-          }}
-        >
-          {Array.from({ length: columns }).map((_, colIndex) => (
-            <Skeleton
-              key={colIndex}
-              variant="rectangular"
-              height={55}
-              sx={{
-                mx: 1,
-                borderRadius: '4px',
-              }}
-            />
-          ))}
-        </Box>
-      ))}
-    </Box>
-  );
-};
 const tableHeaderCellSx = {
       backgroundColor: "#F5F5F5",
       color: "#8C7E82",
@@ -813,16 +756,13 @@ const handleTextFieldChange = (evt) => {
       
       {/* Tabla principal */}
               {/* Indicador de carga centrado solo en la tabla */}
-          {loading ? (
-  <TableSkeleton rows={8} columns={15} />
-) : ( 
-      <TableContainer 
+          <TableContainer
         component={Paper} 
         sx={{ 
           boxShadow: 'none', 
           border: '1px solid #E0E0E0',
           borderRadius: '4px',
-          filter: loading ? 'blur(2px)' : 'none', // Efecto de desenfoque
+
           transition: 'filter 0.3s ease-out' // Transición suave
         }}
       >
@@ -839,14 +779,13 @@ const handleTextFieldChange = (evt) => {
               <TableCell sx={tableHeaderCellSx} width="25%" align="right">Inversionista</TableCell>
             </TableRow>
           </TableHead>
-          <TableBody>
-            {rows.map((row) => (
+          <TableBody aria-busy={loading}>
+            {loading ? <LoadingRows fields={["expand", "", "right", "right", "right", "right", "right"]} /> : rows.map((row) => (
               <Row key={`${row.opId}-${row.id}`} row={row} />
             ))}
           </TableBody>
         </Table>
       </TableContainer>
-      )}
   {/* Paginación */}
       {/* Reemplaza el Box de Pagination actual por este: */}
  <Box

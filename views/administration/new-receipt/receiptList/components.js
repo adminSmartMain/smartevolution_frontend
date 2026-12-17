@@ -29,7 +29,6 @@ import { useRouter } from "next/router";
 import ClearIcon from '@mui/icons-material/Clear';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 
-import Skeleton from '@mui/material/Skeleton';
 import { Breadcrumbs } from "@mui/material";
 import NavigateNextIcon from "@mui/icons-material/NavigateNext";
 
@@ -37,64 +36,6 @@ const MIN_RECEIPT_REASON_LENGTH = 50;
 const MAX_RECEIPT_REASON_LENGTH = 500;
 const RECEIPT_REASON_VALIDATION_MESSAGE = "El motivo es obligatorio y debe tener al menos 50 caracteres";
 
-const TableSkeleton = ({ rows = 15, columns = 9 }) => {
-  return (
-    <Box
-      sx={{
-        border: '1px solid #e0e0e0',
-        borderRadius: '4px',
-        overflow: 'hidden',
-      }}
-    >
-      {/* Header */}
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: `repeat(${columns}, 1fr)`,
-          backgroundColor: '#f5f5f5',
-          borderBottom: '2px solid #e0e0e0',
-          px: 2,
-          py: 1,
-        }}
-      >
-        {Array.from({ length: columns }).map((_, i) => (
-          <Skeleton
-            key={i}
-            variant="text"
-            height={40}
-            sx={{ mx: 1 }}
-          />
-        ))}
-      </Box>
-
-      {/* Rows */}
-      {Array.from({ length: rows }).map((_, rowIndex) => (
-        <Box
-          key={rowIndex}
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: `repeat(${columns}, 1fr)`,
-            px: 2,
-            py: 1,
-            borderBottom: '1px solid #f0f0f0',
-          }}
-        >
-          {Array.from({ length: columns }).map((_, colIndex) => (
-            <Skeleton
-              key={colIndex}
-              variant="rectangular"
-              height={55}
-              sx={{
-                mx: 1,
-                borderRadius: '4px',
-              }}
-            />
-          ))}
-        </Box>
-      ))}
-    </Box>
-  );
-};
 
 const sectionTitleContainerSx = {
   display: "flex",
@@ -287,7 +228,6 @@ export const ReceiptListComponent = () => {
   // Opciones estáticas de estados
 
 
-
   const dataCount = data?.count || 0;
 
   const [page, setPage] = useState(1);
@@ -359,13 +299,11 @@ export const ReceiptListComponent = () => {
     newFilters.opId_billId = value;
 
 
-
     // Si las fechas no están vacías, las agregamos
     if (tempFilters.startDate && tempFilters.endDate) {
       newFilters.startDate = tempFilters.startDate;
       newFilters.endDate = tempFilters.endDate;
     }
-
 
 
     // Si las fechas no están vacías, las agregamos
@@ -1101,14 +1039,6 @@ export const ReceiptListComponent = () => {
   ];
 
 
-
-
-
-
-
-
-
-
   const receipt =
     data?.results?.map((receipt) => {
       return {
@@ -1513,10 +1443,7 @@ export const ReceiptListComponent = () => {
         </Box>
       </Menu>
 
-      {loading ? (
-        <TableSkeleton rows={8} columns={columns.length} />
-      ) : (
-        <Box
+      <Box
           marginTop={2}
           display="flex"
           flexDirection="column"
@@ -1703,7 +1630,6 @@ export const ReceiptListComponent = () => {
             loading={loading}
           />
         </Box>
-      )}
     </>
   );
 };

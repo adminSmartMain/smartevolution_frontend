@@ -1,3 +1,4 @@
+import { Box, Skeleton } from "@mui/material";
 import { useRef, useState } from "react";
 import { useEffect } from "react";
 import { ToastContainer } from "react-toastify";
@@ -7,11 +8,12 @@ import { useRouter } from "next/router";
 
 import { Toast } from "@components/toast";
 
-import { useFetch } from "@hooks/useFetch";
+
 
 import { NegotiationSummary } from "./components";
 import {
-  GetRiskProfile,
+  GetNegotiationSummary,
+  DeleteDepositById,
   GetSummaryByID,
   ModifyDepositQuery,
   RegisterDepositQuery,
@@ -21,20 +23,71 @@ import { useFormik } from "formik";
 import { object, string } from "yup";
 import { format } from "date-fns";
 
-export default function FinancialProf() {
+export default function SummaryPage() {
   const router = useRouter();
-  const [option, setOption] = useState("");
+  if (!router.isReady) return null;
+  const { id, opId } = router.query;
+  const option = "modify" in router.query ? "modify" : "register";
+  return <SummaryForm key={JSON.stringify([option, id, opId])} {...{ option, id, opId }} />;
+}
+
+function SummaryForm({ option, id, opId }) {
+  const [loaded, setLoaded] = useState(null);
+  const [failure, setFailure] = useState("");
+  const [pendingAccounts, setPendingAccounts] = useState([]);
+  const [removed, setRemoved] = useState([]);
+  const [deposits, setDeposits] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const writing = useRef(false);
+  const [discountSaved, setDiscountSaved] = useState(0);
+  const [depositSaved, setDepositSaved] = useState(0);
+
   useEffect(() => {
-    if (router && router.query) {
-      setOption(Object.keys(router.query)[0]);
+    if (!opId) return;
+    let active = true;
+    async function load() {
+      let operation, response;
+      if (option === "modify") {
+        response = await GetSummaryByID(opId, id);
+        const row = response.data;
+        operation = { data: {
+          emitter: { id: row.emitterClient, name: row.emitter, document: row.emitterId, typeDocument: row.emitterType },
+          payer: { name: row.payer, document: row.payerId, typeDocument: row.payerType },
+          operation: { opId: row.opId },
+          emitterDeposits: row.emitterDeposits,
+        } };
+      } else {
+        [operation, response] = await Promise.all([
+          GetNegotiationSummary(opId),
+          GetSummaryByID(opId).catch((err) => {
+            if (err.response?.status === 404) return null;
+            throw err;
+          }),
+        ]);
+      }
+      if (!active) return;
+      const summary = response?.data;
+      if (!Array.isArray(operation.data.emitterDeposits) ||
+          (option === "modify" && (!Array.isArray(summary?.pendingAccounts) || !summary.expectedSummary))) {
+        throw new Error("El resumen llegó incompleto. Recarga para evitar perder cambios.");
+      }
+      if (String(operation?.data?.operation?.opId) !== opId ||
+          (option === "modify" && (!summary || summary.id !== id || String(summary.opId) !== opId))) {
+        throw new Error("El resumen no corresponde a la operación seleccionada.");
+      }
+      setPendingAccounts(summary?.pendingAccounts || []);
+      setDeposits(operation.data.emitterDeposits || []);
+      setLoaded({ operation, summary });
     }
-  }, [router.query]);
+    load().catch((err) => {
+      if (active) setFailure(err.response?.data?.message || err.message);
+    });
+    return () => { active = false; };
+  }, [opId, id, option]);
 
-
-  
   const initialValues = {
     id: null,
-    opId: router.query.opId,
+    opId,
     description: "",
     amount: null,
     date: format(new Date(), "yyyy-MM-dd"),
@@ -69,61 +122,29 @@ export default function FinancialProf() {
   });
 
 
-  const [pendingAccounts, setPendingAccounts] = useState([]);
-  const loadedPendingAccounts = useRef([]);
-
-  const {
-    fetch: fetchSummaryByID,
-    loading: loadingSummaryByID,
-    error: errorSummaryByID,
-    data: dataSummaryByID,
-  } = useFetch({ service: GetSummaryByID, init: false });
-
-  useEffect(() => {
-    if (option === "modify") {
-      fetchSummaryByID(router.query.opId);
-    }
-  }, [option]);
-
-  useEffect(() => {
-    if (dataSummaryByID) {
-      loadedPendingAccounts.current = (dataSummaryByID?.data?.pendingAccounts || []).map(({ id, updated_at }) => ({ id, updated_at }));
-
-      setPendingAccounts(dataSummaryByID?.data?.pendingAccounts);
-      setDeposits(dataSummaryByID?.data?.emitterDeposits);
-    }
-  }, [dataSummaryByID]);
-
-
-  //aca se crea la lista con el pendingAccounts
   const formik = useFormik({
-    initialValues: initialValues,
-    validationSchema: validationSchema,
-
-    onSubmit: (values) => {
-      if (!values.modify) {
-        setPendingAccounts([...pendingAccounts, values]);
-        Toast("Descuento añadido. Guarda el resumen para registrarlo.", "success");
-      } else {
-        const index = pendingAccounts.findIndex(
-          (item) => item.id === values.id
-        );
-        pendingAccounts[index] = values;
-        setPendingAccounts([...pendingAccounts]);
-        Toast("Descuento modificado en el formulario. Guarda el resumen para registrarlo.", "success");
-      }
-      formik.resetForm();
+    initialValues,
+    validationSchema,
+    onSubmit: (values, helpers) => {
+      const row = { ...values, opId, clientKey: values.clientKey || values.id || crypto.randomUUID() };
+      setPendingAccounts((rows) => values.modify
+        ? rows.map((item) => (item.id || item.clientKey) === (row.id || row.clientKey) ? row : item)
+        : [...rows, row]);
+      helpers.resetForm();
+      setDiscountSaved((count) => count + 1);
+      Toast("Guarda el resumen para confirmar los descuentos.", "success");
     },
   });
 
-  const handleDeletePendingAccount = (id) => {
-    const index = pendingAccounts.findIndex((item) => item.id === id);
-    pendingAccounts.splice(index, 1);
-    setPendingAccounts([...pendingAccounts]);
-    Toast("Descuento eliminado", "success");
+  const handleDeletePendingAccount = (item) => {
+    const key = item.id || item.clientKey;
+    if (!key) return;
+    if (item.id) setRemoved((ids) => [...new Set([...ids, item.id])]);
+    setPendingAccounts((rows) => rows.filter((row) => (row.id || row.clientKey) !== key));
+    Toast("Guarda el resumen para confirmar la anulación.", "success");
   };
 
-  const validationSchema2 = object({
+    const validationSchema2 = object({
   client: string("Selecciona el emisor")
     .nullable(true)
     .required("El emisor es requerido"),
@@ -179,65 +200,74 @@ const initialValues2 = {
 
 
 
-const [deposits, setDeposits] = useState([]);
+  const expectedDeposits = Object.fromEntries(deposits.map((row) => [row.id, row.updated_at ?? null]));
 
-const {
-  fetch: fetchRegisterDeposit,
-  loading: loadingRegisterDeposit,
-  error: errorRegisterDeposit,
-  data: dataRegisterDeposit,
-} = useFetch({ service: RegisterDepositQuery, init: false });
-
-const {
-  fetch: fetchModifyDeposit,
-  loading: loadingModifyDeposit,
-  error: errorModifyDeposit,
-  data: dataModifyDeposit,
-} = useFetch({ service: ModifyDepositQuery, init: false });
-
-
-useEffect(() => {
-  if (option === "modify") {
-    fetchSummaryByID(router.query.opId);
+  async function writeDeposit(values, cancel = false) {
+    if (writing.current) return;
+    writing.current = true;
+    setBusy(true);
+    try {
+      const payload = { ...values, opId, expectedDeposits, summaryId: loaded.summary?.id };
+      if (cancel) {
+        await DeleteDepositById(values.id, values.updated_at, loaded.summary?.id, expectedDeposits);
+        setDeposits((rows) => rows.filter((row) => row.id !== values.id));
+      } else {
+        const result = await (values.modify ? ModifyDepositQuery : RegisterDepositQuery)(payload);
+        const saved = result.deposit;
+        if (!saved?.id) throw new Error("Recarga para verificar el resultado del giro.");
+        setDeposits((rows) => [saved, ...rows.filter((row) => row.id !== saved.id)]);
+        setDepositSaved((count) => count + 1);
+      }
+      Toast(cancel ? "Giro anulado" : "Giro guardado", "success");
+      return true;
+    } catch (err) {
+      const message = err.response?.data?.message;
+      Toast(typeof message === "object" && message ? Object.values(message).flat().join(" ") :
+        message || "No se pudo confirmar el giro. Verifica el listado antes de repetirlo.", "error");
+      return false;
+    } finally {
+      writing.current = false;
+      setBusy(false);
+    }
   }
-}, [option]);
 
-
-  //aqui es donde se generan los depositos modificado
   const formik2 = useFormik({
     initialValues: initialValues2,
     validationSchema: validationSchema2,
-    onSubmit: (values) => {
-      
-      if (!values.modify) {
-        
-        setDeposits([...deposits, values]);
-        fetchRegisterDeposit(values)
-       
-        Toast("Depósito registrado", "success");
-      } else {
-        const index = deposits.findIndex(
-          (item) => item.id === values.id
-        );
-        deposits[index] = values;
-        
-        setDeposits([...deposits]);
-        
-        fetchModifyDeposit(values);
-        Toast("Depósito modificado", "success");
-      }
-      formik2.resetForm();
+    onSubmit: async (values, helpers) => {
+      if (await writeDeposit(values)) helpers.resetForm();
     },
   });
- 
 
-  const handleDeleteDeposits = (id) => {
-    const index = deposits.findIndex((item) => item.id === id);
-    
-    deposits.splice(index, 1);
-    setDeposits([...deposits]);
-    Toast("deposito eliminado", "success");
-  };
+  if (failure) return (
+    <p role="alert">
+      {String(failure)} <button onClick={() => window.location.reload()}>Reintentar</button>
+      <button onClick={() => window.history.back()}>Volver</button>
+    </p>
+  );
+  if (option === "modify" && !opId) return <p role="alert">Falta el número de operación.</p>;
+  if (opId && !loaded) return (
+    <Box role="status" aria-label="Cargando resumen de negociación">
+      <Box display="flex" justifyContent="space-between" mb={4}>
+        <Skeleton width={80} />
+        <Skeleton variant="rounded" width={120} height={42} />
+      </Box>
+      <Box display="grid" gridTemplateColumns={{ xs: "1fr 1fr", md: "repeat(4, 1fr)" }} gap={3} mb={5}>
+        {Array.from({ length: 7 }, (_, i) => (
+          <Box key={i}>
+            <Skeleton width="35%" />
+            <Skeleton width="70%" height={32} />
+          </Box>
+        ))}
+      </Box>
+      {Array.from({ length: 12 }, (_, i) => (
+        <Box key={i} display="flex" justifyContent="space-between" mb={2}>
+          <Skeleton width={i % 2 ? "26%" : "18%"} />
+          <Skeleton width={110} />
+        </Box>
+      ))}
+    </Box>
+  );
 
   return (
     <>
@@ -250,9 +280,15 @@ useEffect(() => {
         formik2={formik2}
         ToastContainer={ToastContainer}
         PendingAccounts={pendingAccounts}
-        expectedPendingAccounts={loadedPendingAccounts.current}
+        loaded={loaded}
+        busy={busy}
+        discountSaved={discountSaved}
+        depositSaved={depositSaved}
+        removed={removed}
+        expectedDeposits={expectedDeposits}
+        expectedPendingAccounts={(loaded?.summary?.pendingAccounts || []).map(({ id, updated_at }) => ({ id, updated_at }))}
         handleDeletePendingAccount={handleDeletePendingAccount}
-        handleDeleteDeposits={handleDeleteDeposits}
+        handleDeleteDeposits={(item) => writeDeposit(item, true)}
         option={option}
         Deposits={deposits}
       />

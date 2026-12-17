@@ -1,3 +1,4 @@
+import { ListToolbar } from "@components/ListToolbar";
 import { useEffect, useState } from "react";
 import {
   Home as HomeIcon,
@@ -6,7 +7,6 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 
-import { SearchOutlined } from "@mui/icons-material";
 import { Box, Button, Fade, Typography } from "@mui/material";
 
 import Modal from "@components/modals/modal";
@@ -20,7 +20,6 @@ import RedButtonModal from "@styles/buttons/noButtonModal";
 import GreenButtonModal from "@styles/buttons/yesButtonModal";
 import CustomTooltip from "@styles/customTooltip";
 import MuiTextField from "@styles/fields";
-import BaseField from "@styles/fields/BaseField";
 import InputTitles from "@styles/inputTitles";
 import CustomDataGrid from "@styles/tables";
 
@@ -31,66 +30,6 @@ import {
 } from "./queries";
 
 
-
-import Skeleton from '@mui/material/Skeleton';
-const TableSkeleton = ({ rows = 15, columns = 9 }) => {
-  return (
-    <Box
-      sx={{
-        border: '1px solid #e0e0e0',
-        borderRadius: '4px',
-        overflow: 'hidden',
-      }}
-    >
-      {/* Header */}
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: `repeat(${columns}, 1fr)`,
-          backgroundColor: '#f5f5f5',
-          borderBottom: '2px solid #e0e0e0',
-          px: 2,
-          py: 1,
-        }}
-      >
-        {Array.from({ length: columns }).map((_, i) => (
-          <Skeleton
-            key={i}
-            variant="text"
-            height={40}
-            sx={{ mx: 1 }}
-          />
-        ))}
-      </Box>
-
-      {/* Rows */}
-      {Array.from({ length: rows }).map((_, rowIndex) => (
-        <Box
-          key={rowIndex}
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: `repeat(${columns}, 1fr)`,
-            px: 2,
-            py: 1,
-            borderBottom: '1px solid #f0f0f0',
-          }}
-        >
-          {Array.from({ length: columns }).map((_, colIndex) => (
-            <Skeleton
-              key={colIndex}
-              variant="rectangular"
-              height={55}
-              sx={{
-                mx: 1,
-                borderRadius: '4px',
-              }}
-            />
-          ))}
-        </Box>
-      ))}
-    </Box>
-  );
-};
 let dataCount;
 const sectionTitleContainerSx = {
   display: "flex",
@@ -535,50 +474,14 @@ export const AccountListComponent = () => {
 
       </Box>
 
-       <Link href="account?register" underline="none">
-            <Button
-              variant="standard"
-              color="primary"
-              size="large"
-              className="button-header-preop-title"
-              sx={{
-                height: "2.6rem",
-                backgroundColor: "transparent",
-                border: "1.4px solid #63595C",
-                borderRadius: "4px",
-              }}
-            >
-              <Typography
-                letterSpacing={0}
-                fontSize="60%"
-                fontWeight="bold"
-                color="#63595C"
-              >
-                Registrar nueva cuenta
-              </Typography>
 
-              <Typography
-                fontFamily="icomoon"
-                fontSize="1rem"
-                color="#63595C"
-                marginLeft="0.9rem"
-              >
-                &#xe905;
-              </Typography>
-            </Button>
-          </Link>
     </Box>
       <Box height="100%">
-        <Box container display="flex" flexDirection="column" mt={3}>
-          <InputTitles>Buscar por cliente</InputTitles>
-          <Box>
-            <BaseField
-              placeholder="Filtro por nombre"
-              value={query}
-              onChange={(evt) => {
-                setQuery(evt.target.value);
-              }}
-              onKeyPress={(event) => {
+      <ListToolbar
+        placeholder="Buscar por nombre"
+        value={query}
+        onChange={event => setQuery(event.target.value)}
+        onKeyDown={(event) => {
                 if (event.key === "Enter") {
                   fetch({
                     page: 1,
@@ -589,18 +492,11 @@ export const AccountListComponent = () => {
                   setPage(1);
                 }
               }}
-              InputProps={{
-                endAdornment: <SearchOutlined sx={{ color: "#5EA3A3" }} />,
-              }}
-              sx={{ mt: 1 }}
-            />
-          </Box>
-        </Box>
+        href="account?register"
+        primary="Registrar nueva cuenta"
+      />
 
-            {loading ? (
-  <TableSkeleton rows={8} columns={columns.length} />
-) : (   
-        <Box
+            <Box
           marginTop={4}
           display="flex"
           flexDirection="row"
@@ -646,7 +542,7 @@ export const AccountListComponent = () => {
                     fontWeight="600"
                     color="#5EA3A3"
                   >
-                    {page * 15 - 14} - {page * 15} de {dataCount}{" "}
+                    {dataCount ? page * 15 - 14 : 0} - {Math.min(page * 15, dataCount || 0)} de {dataCount || 0}{" "}
                   </Typography>
                   <Box
                     container
@@ -711,7 +607,6 @@ export const AccountListComponent = () => {
           />
          
         </Box>
-           )}
       </Box>
       
     </>

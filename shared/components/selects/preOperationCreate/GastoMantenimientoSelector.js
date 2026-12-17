@@ -19,13 +19,11 @@ export default function GastoMantenimiento({ values, factura, setValues, formatC
   return (
     <Box
       sx={{
-        display: "flex", flexDirection: { xs: "column", sm: "row" }, alignItems: "center",
-        gap: 0, p: 1, border: "1px solid", borderColor: "rgba(0, 0, 0, 0.23)",
-        borderRadius: 2, bgcolor: "background.paper",
+        display: "flex", alignItems: "flex-start", gap: 0.5,
+        "& .MuiSwitch-root": { mt: 1 },
       }}
     >
-      GM
-      <Switch
+      <Switch inputProps={{ "aria-label": "Aplicar gasto de mantenimiento" }}
         checked={Boolean(factura.applyGm)}
         onChange={(event) => updateInvoice({ applyGm: event.target.checked })}
         sx={{
@@ -33,7 +31,7 @@ export default function GastoMantenimiento({ values, factura, setValues, formatC
           "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track": { backgroundColor: "#488B8F" },
         }}
       />
-      <TextField
+      <TextField fullWidth label="Gasto de mantenimiento"
         type="text"
         placeholder="$ 0"
         id="gastoMantenimientoname"

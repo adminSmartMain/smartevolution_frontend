@@ -1,3 +1,5 @@
+import AdvancedDateRangePicker from "@components/AdvancedDateRangePicker";
+import { ListToolbar } from "@components/ListToolbar";
 import { getAccessToken } from "@lib/auth/session";
 import { useState } from "react";
 import { useEffect,useRef } from "react";
@@ -33,7 +35,6 @@ import { useFetch } from "@hooks/useFetch";
 
 import BackButton from "@styles/buttons/BackButton";
 import CustomTooltip from "@styles/customTooltip";
-import BaseField from "@styles/fields/BaseField";
 import InputTitles from "@styles/inputTitles";
 import CustomDataGrid from "@styles/tables";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
@@ -42,70 +43,11 @@ import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import dayjs from 'dayjs';
 import { GetSummaryList } from "./queries";
 import { useWorkspaceWindows } from "@context/workspaceWindowContext";
-import ClearIcon from '@mui/icons-material/Clear';
 
 import moment from "moment";
 import { Breadcrumbs} from "@mui/material";
 import NavigateNextIcon from "@mui/icons-material/NavigateNext";
-import Skeleton from '@mui/material/Skeleton';
-const TableSkeleton = ({ rows = 15, columns = 9 }) => {
-  return (
-    <Box
-      sx={{
-        border: '1px solid #e0e0e0',
-        borderRadius: '4px',
-        overflow: 'hidden',
-      }}
-    >
-      {/* Header */}
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: `repeat(${columns}, 1fr)`,
-          backgroundColor: '#f5f5f5',
-          borderBottom: '2px solid #e0e0e0',
-          px: 2,
-          py: 1,
-        }}
-      >
-        {Array.from({ length: columns }).map((_, i) => (
-          <Skeleton
-            key={i}
-            variant="text"
-            height={40}
-            sx={{ mx: 1 }}
-          />
-        ))}
-      </Box>
 
-      {/* Rows */}
-      {Array.from({ length: rows }).map((_, rowIndex) => (
-        <Box
-          key={rowIndex}
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: `repeat(${columns}, 1fr)`,
-            px: 2,
-            py: 1,
-            borderBottom: '1px solid #f0f0f0',
-          }}
-        >
-          {Array.from({ length: columns }).map((_, colIndex) => (
-            <Skeleton
-              key={colIndex}
-              variant="rectangular"
-              height={55}
-              sx={{
-                mx: 1,
-                borderRadius: '4px',
-              }}
-            />
-          ))}
-        </Box>
-      ))}
-    </Box>
-  );
-};
 
 const StyledButton = styled(Button)`
   color: #488b8f;
@@ -232,7 +174,7 @@ export const SummaryListComponent = () => {
     {
       field: "totalDeposits",
       headerName: "TOTAL CONSIGNACIONES",
-      minWidth: 170,
+      minWidth: 210,
       flex: 1.55,
       renderCell: (params) => {
         return (
@@ -245,7 +187,7 @@ export const SummaryListComponent = () => {
     {
       field: "pendingToDeposit",
       headerName: "PENDIENTE DESEMBOLSO",
-      minWidth: 190,
+      minWidth: 215,
       flex: 1.73,
       renderCell: (params) => {
         return (
@@ -355,24 +297,23 @@ export const SummaryListComponent = () => {
   const API_URL = process.env.NEXT_PUBLIC_API_URL;
   const [filter, setFilter] = useState("");
   const [query, setQuery] = useState("");
+  const [pendingFilters, setPendingFilters] = useState(0);
+  const requestList = async (url, options) => {
+    setPendingFilters(count => count + 1);
+    try {
+      return await Axios.request({ ...options, method: "get", url });
+    } finally {
+      setPendingFilters(count => count - 1);
+    }
+  };
   const [filterInput, setFilterInput] = useState("");
   const [errorFilter, setError] = useState("");
   const [dataFiltered, setDataFiltered] = useState(null);
-  const [dateSelectedFilter,setDateSelectedFilter]=useState([])
-  const [dataFilteredByDate,setDataFilteredByDate]=useState(null)
-  const [isDateFilter,setIsDateFilter] = useState(false)
   const [page, setPage] = useState(1);
-  const [isFirstLoad, setIsFirstLoad] = useState(true); // Controla si es la primera carga o un cambio de página
+  const [isFirstLoad, setIsFirstLoad] = useState(true);
   const [isFilterApplied, setIsFilterApplied] = useState(false); // Controla si el filtro está aplicado
   const [pageFiltered,setPageFiltered]=useState(1)
   const [modeFilter,setModelFilter]=useState("")
-  const today = new Date();
-  const [anchorEl, setAnchorEl] = useState(null);
-  const [startDatePicker, setStartDatePicker] = useState(format(today, "yyyy-MM-dd")); // Almacena la fecha de inicio como string;
-  const [endDatePicker, setEndDatePicker] = useState(format(today, "yyyy-MM-dd")); // Almacena la fecha de fin como string;
-  const [errorPicker, setErrorPicker] = useState("");// Almacena errores relacionados con la validación de fechas
-
-  const openPicker = Boolean(anchorEl);
   const [searchTrigger, setSearchTrigger] = useState(false);
 
   const [filterParams, setFilterParams] = useState({
@@ -487,7 +428,6 @@ useEffect(() => {
   }, [page]);
 
 
-
 // Modificar handleFilterChange para solo actualizar el estado
 const handleFilterChange = (e) => {
     setFilterInput(e.target.value);
@@ -521,9 +461,6 @@ useEffect(() => {
     return /^\d+$/.test(value); // Comprueba si es un número entero
   };
  
-
-
-
 
 
   // Efecto para manejar la paginación, que solo se activa después de aplicar el filtro
@@ -575,7 +512,7 @@ useEffect(() => {
         window.history.pushState(null, "", `?${params.toString()}`);
         try {
           // Realizamos la solicitud al backend con los parámetros actualizados
-          const response = await Axios.get(url, {
+          const response = await requestList(url, {
               headers: {
                   authorization: `Bearer ${getAccessToken()}`,
               },
@@ -593,7 +530,7 @@ useEffect(() => {
           try {
             params.set("page", 1);
           setPage(1)
-              const response = await Axios.get(url, {
+              const response = await requestList(url, {
                   headers: {
                       authorization: `Bearer ${getAccessToken()}`,
                   },
@@ -655,7 +592,7 @@ const clearFilters = async () => {
     setError(""); // Limpiar errores
 
     // Realizamos la solicitud al backend con los parámetros actualizados
-    const responsef = await Axios.get(url, {
+    const responsef = await requestList(url, {
       headers: {
           authorization: `Bearer ${getAccessToken()}`,
       },
@@ -732,265 +669,30 @@ const clearFilters = async () => {
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-//Configuración de datepicker
- // Restablecer el filtro
- const handleClear = async () => {
-  let url = `${API_URL}/report/negotiationSummary`;
-  setStartDatePicker(format(today, "yyyy-MM-dd"));
-  setAnchorEl(null); // Cierra el picker
-  setEndDatePicker(format(today, "yyyy-MM-dd"));
-  setErrorPicker("");
-
-  try {
-    // Obtener los parámetros actuales de la URL
-    const params = new URLSearchParams(window.location.search);
-
-    // Verificar si los parámetros `id` y `emitter` están vacíos
-    const id = params.get("opId");
-    const emitter = params.get("emitter");
-
-    if (!id && !emitter) {
-        
-
-      // Si ambos están vacíos, eliminar todos los parámetros
-      window.history.pushState(null, "", window.location.pathname);
-      const responseb = await fetch({
-      page: 1, // Página inicial
-    });
-    setPage(1);
-    setDataFiltered(responseb.data);
-    
-    } else {
-      // Eliminar solo los parámetros de fecha
-      params.delete("startDate");
-      params.delete("endDate");
-
-      params.delete("page");
-      // Actualizar la URL en el navegador
-      window.history.pushState(null, "", `?${params.toString()}`);
-      // Realizar la solicitud al backend
-    const responsea = await Axios.get(url, {
-      headers: {
-        authorization: `Bearer ${getAccessToken()}`,
-      },
-      params: params,
-    });
-    setDataFiltered(responsea.data);
-    setPage(1);
+  const applyDateRange = async ({ startDate, endDate }) => {
+    const text = filterInput.trim();
+    const params = { page: 1 };
+    if (startDate || text) {
+      params.mode = "filter";
+      params.opId = isNumber(text) ? text : "";
+      params.emitter = isNumber(text) ? "" : text;
+      if (startDate && endDate) Object.assign(params, { startDate, endDate });
     }
-
-    
-   
-    setError(""); // Limpiar errores previos
-  } catch (err) {
-    setError("Error al realizar la solicitud. Verifique su entrada.");
-    console.error("Error en la solicitud:", err);
-  }
-};
-
-const formatDateSelected = (date) => {
-  try {
-    if (!date) {
-      throw new Error("La fecha proporcionada es nula o indefinida.");
-    }
-
-    const d = new Date(date);
-    if (isNaN(d.getTime())) {
-      throw new Error("La fecha proporcionada no es válida.");
-    }
-
-    return d.toISOString().split('T')[0]; // Formato YYYY-MM-DD
-  } catch (error) {
-    console.error(`Error al formatear la fecha: ${error.message}`);
-    return null; // Devuelve `null` si hay un error
-  }
-};
-
-
-
-
-//abrir el popover
-const handleOpenPicker = (event) => setAnchorEl(event.currentTarget);
-// Cerrar el Popover
-const handleClosePickerSimple = () => {
-  setOpen(null);
-  
-  setAnchorEl(null); // Cierra el picker
-};
-
-const handleClosePicker = async () => {
-  let url = `${API_URL}/report/negotiationSummary`;
-  let params = {}; // Parámetros de la solicitud
-
-  setAnchorEl(null); // Cierra el picker
-  setPage(1);
-  // Asegúrate de que startDatePicker y endDatePicker estén en el formato adecuado
-  const formattedStartDate = formatDateSelected(startDatePicker); // Formatear la fecha de inicio
-  const formattedEndDate = formatDateSelected(endDatePicker); // Formatear la fecha de fin
-
-  setDataFilteredByDate([formattedStartDate, formattedEndDate]); // Establece las fechas formateadas
-  setIsDateFilter(true); // Activa el filtro de fecha
-  
-  // Si hay un filtro, asignamos los parámetros
-  if (formattedStartDate !== "" && formattedEndDate !== "") {
-    // Verificamos si filterInput es un número o un texto
-    if (!isNaN(filterInput)) {
-      // Si es un número, lo asignamos a 'id'
-      params = {
-        opId: filterInput || "",
-        mode: "filter",
-        emitter: "", // No asignamos 'emitter' si es un número
-        startDate: formattedStartDate,
-        endDate: formattedEndDate,
-        page: 1,
-      };
-    } else {
-      // Si es texto, lo asignamos a 'emitter'
-      params = {
-        opId: "",
-        mode: "filter",
-        emitter: filterInput || "", // Asignamos 'emitter' si es un texto
-        startDate: formattedStartDate,
-        endDate: formattedEndDate,
-        page: 1,
-      };
-    }
-  }
-
-  try {
-    // Obtener los parámetros actuales de la URL
-    const currentParams = new URLSearchParams(window.location.search);
-    
-    // Merge de los parámetros actuales con los nuevos
-    Object.keys(params).forEach((key) => {
-      // Solo actualizamos el parámetro si tiene un valor no vacío
-      if (params[key] !== "" && params[key] !== null) {
-        currentParams.set(key, params[key]); // Modificar o agregar los parámetros
-      } else if (!currentParams.has(key)) {
-        // Si el parámetro no existe, se agrega con su valor
-        currentParams.append(key, params[key]);
-      }
-    });
-
-    console.log(currentParams.toString()); // Verificar los parámetros resultantes
-
-    // Actualizar la URL del navegador con los nuevos parámetros
-    window.history.pushState(null, "", `?${currentParams.toString()}`);
-
-    // Realizar la solicitud al backend
-    const response = await Axios.get(url, {
-      headers: {
-        authorization: `Bearer ${getAccessToken()}`,
-      },
-      params: params,
-    });
-
-    setDataFiltered(response.data);
-    setError(""); // Limpiar errores previos
-  } catch (err) {
-    setError("Error al realizar la solicitud. Verifique su entrada.");
-    console.error("Error en la solicitud:", err);
-  }
-};
-
-
-
-
-
-
-const setQuickFilter = (type) => {
-  const options = { weekStartsOn: 1 }; // Configura la semana para que empiece el lunes
-  switch (type) {
-    case "today":
-      setStartDatePicker(format(today, "yyyy-MM-dd"));
-      setEndDatePicker(format(today, "yyyy-MM-dd"));
-      break;
-    case "thisWeek":
-      setStartDatePicker(format(startOfWeek(today, options), "yyyy-MM-dd"));
-      setEndDatePicker(format(endOfWeek(today, options), "yyyy-MM-dd"));
-      break;
-    case "lastWeek":
-      setStartDatePicker(format(startOfWeek(subWeeks(today, 1), options), "yyyy-MM-dd"));
-      setEndDatePicker(format(endOfWeek(subWeeks(today, 1), options), "yyyy-MM-dd"));
-      break;
-    case "thisMonth":
-      setStartDatePicker(format(startOfMonth(today), "yyyy-MM-dd"));
-      setEndDatePicker(format(endOfMonth(today), "yyyy-MM-dd"));
-      break;
-    case "lastMonth":
-      setStartDatePicker(format(startOfMonth(subMonths(today, 1)), "yyyy-MM-dd"));
-      setEndDatePicker(format(endOfMonth(subMonths(today, 1)), "yyyy-MM-dd"));
-      break;
-    default:
-      setStartDatePicker(format(today, "yyyy-MM-dd"));
-      setEndDatePicker(format(today, "yyyy-MM-dd"));
-  }
-  setErrorPicker("");// Limpiar errores previos
-};
-
-
-
-
-// Manejar cambios en las fechas (soportar edición parcial)
-  // Manejar cambios en las fechas (soportar edición parcial)
-  const handleDateChange = (type, value) => {
-    const parsedDate = parseISO(value); // Convertir la fecha ingresada en un objeto Date
-
-    if (isNaN(parsedDate)) {
-      setError(`La fecha ${type === "start" ? "de inicio" : "de fin"} no es válida.`);
-      return;
-    }
-    // Primero, actualizamos el valor de la fecha de inicio o fin según corresponda
-    if (type === "start") {
-      setStartDatePicker(format(parsedDate, "yyyy-MM-dd")); // Formatear y almacenar como cadena;
-      if (parsedDate > parseISO(endDatePicker)) {
-        setErrorPicker("La fecha de inicio no puede ser posterior a la fecha de fin.");
-        return;
-      }
-    } else if (type === "end") {
-      setEndDatePicker(format(parsedDate, "yyyy-MM-dd")); // Formatear y almacenar como cadena
-      if (parsedDate < parseISO(startDatePicker)) {
-        setErrorPicker("La fecha de fin no puede ser anterior a la fecha de inicio.");
-        return;
-      }
-    }
-
-    setErrorPicker(""); // Limpiar el error si todo está bien
-  
-    // Validar solo si el valor es una fecha completa (formato YYYY-MM-DD)
-    if (value.match(/^\d{4}-\d{2}-\d{2}$/)) {
-      const selectedDate = new Date(value);
-  
-      // Verificar si la fecha es válida
-      if (isNaN(selectedDate.getTime())) {
-        setErrorPicker(`La fecha ${type === "start" ? "de inicio" : "de fin"} no es válida.`);
-        return;
-      }
-
-      // Convertir la fecha a medianoche (sin hora) para evitar problemas con las zonas horarias
-      //const dateAtMidnight = new Date(selectedDate.setHours(0, 0, 0, 0));
-  
-      // Validaciones
-      if (type === "start") {
-        // Si la fecha de inicio es posterior a la de fin
-        if (new Date() > new Date(endDatePicker)) {
-          setErrorPicker("La fecha de inicio no puede ser posterior a la fecha de fin.");
-          return;
-        } else {
-          setErrorPicker(""); // Limpiar el error si todo está bien
-        }
-      } else if (type === "end") {
-        // Si la fecha de fin es anterior a la de inicio
-        if (new Date() < new Date(startDatePicker)) {
-          setErrorPicker("La fecha de fin no puede ser anterior a la fecha de inicio.");
-          return;
-        } else {
-          setErrorPicker(""); // Limpiar el error si todo está bien
-        }
-      }
+    try {
+      const response = await requestList(API_URL + "/report/negotiationSummary", {
+        headers: { authorization: "Bearer " + getAccessToken() },
+        params,
+      });
+      setDataFiltered(response.data);
+      setPage(1);
+      setPageFiltered(1);
+      setError("");
+      const query = params.mode ? "?" + new URLSearchParams(params) : "";
+      window.history.replaceState(window.history.state, "", window.location.pathname + query);
+    } catch {
+      setError("No se pudo aplicar el filtro de fechas.");
     }
   };
-  
 
   return (
     <>
@@ -1057,165 +759,25 @@ const setQuickFilter = (type) => {
 
  
 </Box>
-
-
-
-      
-
-
-
-
-<Box
-  sx={{
-    display: "flex",
-    flexDirection: { xs: "column", md: "row" },
-    alignItems: { xs: "stretch", md: "center" },
-    justifyContent: "space-between",
-    width: "100%",
-    gap: { xs: 1.5, md: 2 },
-  }}
->
-  {/* ✅ FILTRO */}
-  <Box
-    display="flex"
-    alignItems="center"
-    sx={{
-      border: "1px solid #488f8f",
-      borderRadius: "8px",
-      padding: "4px",
-      backgroundColor: "#f8f9fa",
-      height: "30px",
-      width: { xs: "100%", md: "50rem" },
-      maxWidth: "100%",
-      boxSizing: "border-box",
-    }}
-  >
-    <TextField
-      placeholder="Ingrese número de operación o emisor"
-      variant="standard"
-      value={filterInput}
-      onChange={handleFilterChange}
-      onKeyPress={handleKeyPress}
-      required
-      InputProps={{
-        disableUnderline: true,
-        sx: {
-          fontSize: "0.875rem",
-          color: "#6c757d",
-        },
-      }}
-      sx={{
-        flex: 1,
-        "& .MuiInputBase-root": {
-          padding: "8px",
-        },
-      }}
-    />
-
-    <Button
-      onClick={clearFilters}
-      variant="text"
-      size="small"
-      sx={{
-        minWidth: "unset",
-        padding: "4px 6px",
-        height: "32px",
-        lineHeight: "1.2",
-        color: "#488f8f",
-      }}
-    >
-      <ClearIcon />
-    </Button>
-  </Box>
-
-  {/* ✅ BOTONES */}
-  <Box
-    sx={{
-      display: { xs: "grid", md: "flex" },
-      gridTemplateColumns: { xs: "1fr 1fr", md: "none" },
-      gap: { xs: 1, md: 2 },
-      width: { xs: "100%", md: "auto" },
-      justifyContent: { md: "flex-end" },
-      alignItems: "center",
-    }}
-  >
-    {/* ✅ RANGO FECHAS */}
-    <Button
-      onClick={handleOpenPicker}
-      variant="outlined"
-      startIcon={<CalendarTodayIcon />}
-      sx={{
-        width: { xs: "100%", md: "auto" },
-        border: "2px solid #488B8F",
-        borderRadius: "4px",
-        height: "2.5rem",
-        textTransform: "none",
-        color: "#488B8F",
-        "& .MuiTypography-root": {
-          transition: "all 0.25s ease-in-out",
-          color: "#488B8F",
-        },
-        "& .MuiButton-startIcon svg": {
-          transition: "all 0.25s ease-in-out",
-        },
-        "&:hover": {
-          backgroundColor: "#488B8F",
-          color: "#ffffff",
-          "& .MuiTypography-root": { color: "#ffffff" },
-          "& .MuiButton-startIcon svg": { color: "#ffffff" },
-        },
-      }}
-    >
-      {startDatePicker && endDatePicker
-        ? `${format(parseISO(startDatePicker), "dd/MM/yyyy")} - ${format(parseISO(endDatePicker), "dd/MM/yyyy")}`
-        : "Seleccionar rango"}
-    </Button>
-
-    {/* ✅ NUEVO RESUMEN */}
-    <Link href="/administration/negotiation-summary?register" underline="none">
-      <Button
-        variant="outlined"
-        sx={{
-          width: { xs: "100%", md: "auto" },
-          border: "2px solid #488B8F",
-          borderRadius: "4px",
-          height: "2.5rem",
-          textTransform: "none",
-          color: "#488B8F",
-          "& .MuiTypography-root": {
-            transition: "all 0.25s ease-in-out",
-            color: "#488B8F",
-          },
-          "&:hover": {
-            backgroundColor: "#488B8F",
-            color: "#ffffff",
-            "& .MuiTypography-root": { color: "#ffffff" },
-          },
-        }}
+      <ListToolbar
+        placeholder="Buscar por número de operación o emisor"
+        value={filterInput}
+        onChange={handleFilterChange}
+        onKeyDown={handleKeyPress}
+        onClear={filterInput ? clearFilters : undefined}
+        href="/administration/negotiation-summary?register"
+        primary="Nuevo resumen"
       >
-        <Tooltip title="Registrar Nuevo Resumen de Negociación" placement="top">
-          <Box display="flex" alignItems="center">
-            <Typography fontSize="0.875rem" fontWeight="bold">
-              Nuevo Resumen
-            </Typography>
-            <Typography fontFamily="icomoon" fontSize="1.2rem" ml={1}>
-              &#xe927;
-            </Typography>
-          </Box>
-        </Tooltip>
-      </Button>
-    </Link>
-  </Box>
-</Box>
+        <Box>
+          <AdvancedDateRangePicker onApply={applyDateRange} onClean={applyDateRange} />
+        </Box>
+      </ListToolbar>
+      {errorFilter && <Typography role="alert" color="error">{errorFilter}</Typography>}
 
 
    
       
-        {loading ? (
-  <TableSkeleton rows={8} columns={columns.length} />
-) : (
-
-      <Box
+        <Box
         sx={{ ...tableWrapperSx }}
       >
         <CustomDataGrid
@@ -1249,7 +811,7 @@ const setQuickFilter = (type) => {
                 alignItems="center"
                 justifyContent="center"
               >
-                No hay resumenes de negociación registrados
+                No hay resúmenes de negociación registrados
               </Typography>
             ),
 
@@ -1262,7 +824,7 @@ const setQuickFilter = (type) => {
                 alignItems="center"
               >
                 <Typography fontSize="0.8rem" fontWeight="600" color="#5EA3A3">
-                  {page * 15 - 14} - {page * 15} de {dataCount}{" "}
+                  {dataCount ? page * 15 - 14 : 0} - {Math.min(page * 15, dataCount || 0)} de {dataCount || 0}{" "}
                 </Typography>
                 <Box
                   container
@@ -1402,13 +964,12 @@ const setQuickFilter = (type) => {
               color: "#5EA3A3",
             },
           }}
-          loading={loading}
+          loading={loading || pendingFilters > 0}
         />
 
         
 
       </Box>
-       )}
     </>
   );
 };

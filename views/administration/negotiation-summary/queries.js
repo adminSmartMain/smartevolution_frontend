@@ -61,8 +61,9 @@ export const RegisterDepositQuery = async (data) => {
   return res.data;
 };
 
-export const DeleteDepositById = async (id) => {
+export const DeleteDepositById = async (id, expectedUpdatedAt, summaryId, expectedDeposits) => {
   const res = await Axios.delete(`${API_URL}/emitter-deposit/${id}`, {
+    data: { expectedUpdatedAt, summaryId, expectedDeposits },
     headers: {
       authorization: "Bearer " + getAccessToken(),
     },
@@ -96,43 +97,10 @@ export const GetPurchaseOrderPDF = async (data) => {
   return res.data;
 };
 
-export const GetSummaryByID = async (id) => {
-  const res = await Axios.get(
-    `${API_URL}/report/negotiationSummary?pdf=undefined&id=undefined&opId=${id}`,
-    {
-      headers: {
-        authorization: "Bearer " + getAccessToken(),
-      },
-    }
-  );
-  return res.data;
-};
-
-export const GetDepositsOnly = async (id) => {
-  const res = await Axios.get(`${API_URL}/emitter-deposit?opId=${id}`, {
-    headers: {
-      authorization: "Bearer " + getAccessToken(),
-    },
-  });
-  return res.data;
-};
-
-
-export const GetBankById = async (id) => {
-  const res = await Axios.get(`${API_URL}/bank/${id}`, {
-    headers: {
-      authorization: "Bearer " + getAccessToken(),
-    },
-  });
-  return res.data;
-};
-
-
-export const GetAccountTypeById = async (id) => {
-  const res = await Axios.get(`${API_URL}/account_type/${id}`, {
-    headers: {
-      authorization: "Bearer " + getAccessToken(),
-    },
+export const GetSummaryByID = async (opId, id) => {
+  const res = await Axios.get(`${API_URL}/report/negotiationSummary`, {
+    params: id ? { id, detail: 1 } : { opId, mode: "query" },
+    headers: { authorization: "Bearer " + getAccessToken() },
   });
   return res.data;
 };

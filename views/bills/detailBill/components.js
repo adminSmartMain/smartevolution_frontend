@@ -1,3 +1,4 @@
+import { LoadingRows } from "@components/TableLoading";
 import { getAccessToken } from "@lib/auth/session";
 import { useEffect, useState, useMemo } from "react";
 import { ToastContainer, toast } from "react-toastify";
@@ -39,7 +40,7 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  Paper,Skeleton,
+  Paper,
 } from '@mui/material';
 
 import {
@@ -477,8 +478,6 @@ const emptyRows = !eventos || eventos.length === 0;
   } = useFetch({ service: GetRiskProfile, init: false });
 
 
-
-
   // Función para formatear el número con separadores de miles
   const formatNumberWithThousandsSeparator = (value) => {
     if (value === undefined || value === null) return '';
@@ -555,16 +554,12 @@ const parseDateToLocal = (dateString) => {
   }, [dataAccountFromClient]); // Se ejecuta cuando cambia el estado
 
 
-
   const [filteredPayers, setFilteredPayers] = useState([]);
   const [filteredPayersBills, setFilteredPayerBills] = useState([]);
   const [filteredAcountsInvestor, setAcountsInvestor] = useState([]);
 
 
-
   // Combinar el pagador inicial con los filtrados
-
-
 
 
 const handleConfirm = async (values, actions) => {
@@ -576,8 +571,6 @@ const handleConfirm = async (values, actions) => {
     actions.setSubmitting(false);
   }
 };
-
-
 
 
  // Efecto para cargar pagadores filtrados
@@ -762,7 +755,6 @@ const handleOpenPreview = async () => {
     toast.error("No se pudo cargar la previsualización: " + error.message);
   }
 };
-
 
 
 // Función para verificar el Blob
@@ -1517,22 +1509,7 @@ const verifyBlob = async (blob) => {
 
     <TableContainer component={Paper} sx={{ borderRadius: 2, p: 1 }}>
       
-      {/* --------------------------- LOADING SKELETON --------------------------- */}
-      {!dataBills && (
-        <Box sx={{ p: 2 }}>
-          <Skeleton variant="rectangular" height={40} sx={{ mb: 2 }} />
-
-          {Array.from({ length: 8 }).map((_, i) => (
-            <Skeleton key={i} variant="rectangular" height={35} sx={{ mb: 1 }} />
-          ))}
-
-          <Skeleton variant="rectangular" height={35} sx={{ mt: 2 }} />
-        </Box>
-      )}
-
-      {/* --------------------------- TABLA FINAL --------------------------- */}
-      {dataBills && (
-        <Table aria-label="tabla de eventos">
+      <Table aria-label="tabla de eventos">
           <TableHead>
             <TableRow>
               <TableCell><strong>Código</strong></TableCell>
@@ -1541,8 +1518,8 @@ const verifyBlob = async (blob) => {
             </TableRow>
           </TableHead>
 
-          <TableBody>
-            {/* SIN EVENTOS */}
+          <TableBody aria-busy={!dataBills}>
+            {!dataBills ? <LoadingRows fields={["", "", ""]} /> : <>
             {eventos?.length === 0 && (
               <TableRow>
                 <TableCell colSpan={3} align="center" sx={{ py: 3 }}>
@@ -1563,7 +1540,7 @@ const verifyBlob = async (blob) => {
                     <TableCell>{e?.fecha}</TableCell>
                     <TableCell>{e?.evento}</TableCell>
                   </TableRow>
-                ))}
+                ))}</>}
           </TableBody>
 
           {/* PAGINACIÓN */}
@@ -1589,7 +1566,6 @@ const verifyBlob = async (blob) => {
             </TableRow>
           </TableFooter>
         </Table>
-      )}
 
     </TableContainer>
   </Box>

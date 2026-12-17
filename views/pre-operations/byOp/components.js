@@ -1,3 +1,4 @@
+import { LoadingRows } from "@components/TableLoading";
 import { useEffect, useState} from "react";
 import { ToastContainer } from "react-toastify";
 import { useRouter } from 'next/router';
@@ -738,35 +739,13 @@ const handleTextFieldChange = (evt) => {
       </Box>
       
       {/* Tabla principal */}
-              {/* Indicador de carga centrado solo en la tabla */}
-  {loading && (
-    <Box
-      sx={{
-        position: 'absolute',
-        top: '60%',
-        left: '50%',
-        transform: 'translate(-50%, -50%)',
-        zIndex: 1,
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        gap: 1,
-       
-      }}
-    >
-      <CircularProgress sx={{ color: '#488B8F' }} />
-      <Typography variant="body2" color="#488B8F">
-        Cargando operaciones...
-      </Typography>
-    </Box>
-  )}
-      <TableContainer 
+              <TableContainer
         component={Paper} 
         sx={{ 
           boxShadow: 'none', 
           border: '1px solid #E0E0E0',
           borderRadius: '4px',
-          filter: loading ? 'blur(2px)' : 'none', // Efecto de desenfoque
+
           transition: 'filter 0.3s ease-out' // Transición suave
         }}
       >
@@ -783,8 +762,8 @@ const handleTextFieldChange = (evt) => {
               <TableCell sx={tableHeaderCellSx} width="25%" align="right">Inversionista</TableCell>
             </TableRow>
           </TableHead>
-          <TableBody>
-            {rows.map((row) => (
+          <TableBody aria-busy={loading}>
+            {loading ? <LoadingRows fields={["expand", "", "right", "right", "right", "right", "right"]} /> : rows.map((row) => (
               <Row key={`${row.opId}-${row.id}`} row={row} />
             ))}
           </TableBody>

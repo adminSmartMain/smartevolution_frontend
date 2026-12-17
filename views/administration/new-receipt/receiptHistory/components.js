@@ -1,3 +1,4 @@
+import { LoadingRows } from "@components/TableLoading";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import moment from "moment";
@@ -9,7 +10,6 @@ import {
   IconButton,
   InputAdornment,
   Paper,
-  Skeleton,
   Table,
   TableBody,
   TableCell,
@@ -50,13 +50,6 @@ const tableCellSx = {
   borderBottom: "1px solid #E7E7E7",
 };
 
-const TableSkeleton = ({ rows = 8 }) => (
-  <Box sx={{ border: "1px solid #e0e0e0", borderRadius: "4px", overflow: "hidden" }}>
-    {Array.from({ length: rows }).map((_, index) => (
-      <Skeleton key={index} variant="rectangular" height={56} sx={{ mb: 0.5 }} />
-    ))}
-  </Box>
-);
 
 const safeText = (value, fallback = "N/A") => {
   if (value === null || value === undefined || value === "") return fallback;
@@ -365,10 +358,7 @@ export const ReceiptHistoryComponent = () => {
         Esta vista agrupa por operación, factura y fracción. Al desplegar cada fila se ven las ediciones/anulaciones con su motivo.
       </Typography>
 
-      {loading ? (
-        <TableSkeleton />
-      ) : (
-        <Paper sx={{ width: "100%", overflow: "hidden", borderRadius: "8px", border: "1px solid #E4E4E4", boxShadow: "none" }}>
+      <Paper sx={{ width: "100%", overflow: "hidden", borderRadius: "8px", border: "1px solid #E4E4E4", boxShadow: "none" }}>
           <TableContainer sx={{ maxHeight: "calc(100vh - 260px)", overflow: "auto" }}>
             <Table stickyHeader>
               <TableHead>
@@ -383,8 +373,8 @@ export const ReceiptHistoryComponent = () => {
                   <TableCell sx={tableHeaderCellSx}>Último movimiento</TableCell>
                 </TableRow>
               </TableHead>
-              <TableBody>
-                {groups.length === 0 ? (
+              <TableBody aria-busy={loading}>
+            {loading ? <LoadingRows fields={["expand", "", "", "", "", "", "", ""]} /> : groups.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={8} sx={{ py: 6, textAlign: "center", color: "#488B8F", fontWeight: 700 }}>
                       No hay ediciones o anulaciones registradas en esta página.
@@ -393,11 +383,10 @@ export const ReceiptHistoryComponent = () => {
                 ) : (
                   groups.map((group) => <HistoryRow key={group.id} group={group} />)
                 )}
-              </TableBody>
+          </TableBody>
             </Table>
           </TableContainer>
         </Paper>
-      )}
     </>
   );
 };

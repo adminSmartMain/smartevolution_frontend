@@ -4,7 +4,6 @@ import MoreVertIcon from "@mui/icons-material/MoreVert";
 import { useFetch } from "@hooks/useFetch";
 import { DeleteClientById, GetClientList } from "./queries";
 import { Tooltip, Fade } from "@mui/material";
-import Skeleton from '@mui/material/Skeleton';
 import { ClientHeader } from "./components/ClientHeader";
 import { ClientTableComponent } from "./components/ClientTableComponent";
 import AddReactionIcon from '@mui/icons-material/AddReaction';
@@ -191,65 +190,6 @@ const RiskTooltipContent = ({ row }) => {
 };
 
 
-const TableSkeleton = ({ rows = 15, columns = 9 }) => {
-  return (
-    <Box
-      sx={{
-        border: '1px solid #e0e0e0',
-        borderRadius: '4px',
-        overflow: 'hidden',
-      }}
-    >
-      {/* Header */}
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: `repeat(${columns}, 1fr)`,
-          backgroundColor: '#f5f5f5',
-          borderBottom: '2px solid #e0e0e0',
-          px: 2,
-          py: 1,
-        }}
-      >
-        {Array.from({ length: columns }).map((_, i) => (
-          <Skeleton
-            key={i}
-            variant="text"
-            height={40}
-            sx={{ mx: 1 }}
-          />
-        ))}
-      </Box>
-
-      {/* Rows */}
-      {Array.from({ length: rows }).map((_, rowIndex) => (
-        <Box
-          key={rowIndex}
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: `repeat(${columns}, 1fr)`,
-            px: 2,
-            py: 1,
-            borderBottom: '1px solid #f0f0f0',
-          }}
-        >
-          {Array.from({ length: columns }).map((_, colIndex) => (
-            <Skeleton
-              key={colIndex}
-              variant="rectangular"
-              height={55}
-              sx={{
-                mx: 1,
-                borderRadius: '4px',
-              }}
-            />
-          ))}
-        </Box>
-      ))}
-    </Box>
-  );
-};
-
 const sectionTitleContainerSx = {
   display: "flex",
   justifyContent: "space-between",
@@ -274,7 +214,6 @@ const ColumnHeader2 = ({ top, bottom }) => (
     ) : null}
   </Box>
 );
-
 
 
 export const ClientListComponent = () => {
@@ -377,9 +316,6 @@ export const ClientListComponent = () => {
     closeMenu(e);
     if (row?.id) handleOpen(row?.Customer, row?.id);
   };
-
-
-
 
 
   const showRiskProfile = (e) => {
@@ -492,7 +428,6 @@ export const ClientListComponent = () => {
 
     setCustomers(mapped);
   }, [data]);
-
 
 
   // ✅ handlers del header
@@ -947,10 +882,7 @@ export const ClientListComponent = () => {
         />
       </Box>
 
-      {loading ? (
-        <TableSkeleton rows={8} columns={columns.length} />
-      ) : (
-        <ClientTableComponent
+      <ClientTableComponent
 
           rows={customers}
           columns={columns}
@@ -963,9 +895,6 @@ export const ClientListComponent = () => {
 
 
         />
-
-
-      )}
 
 
       <Menu
@@ -1055,7 +984,6 @@ export const ClientListComponent = () => {
             </Typography>
           </Box>
         </MenuItem>
-
 
 
         <MenuItem sx={{ gap: 1 }} onClick={showRiskProfileOld}>

@@ -1,8 +1,8 @@
+import { ListToolbar } from "@components/ListToolbar";
 import { useEffect, useState } from "react";
 
 import Link from "next/link";
 
-import { SearchOutlined } from "@mui/icons-material";
 import { Box, Button, Fade, Typography } from "@mui/material";
 
 import Modal from "@components/modals/modal";
@@ -15,7 +15,6 @@ import BackButton from "@styles/buttons/BackButton";
 import RedButtonModal from "@styles/buttons/noButtonModal";
 import GreenButtonModal from "@styles/buttons/yesButtonModal";
 import CustomTooltip from "@styles/customTooltip";
-import BaseField from "@styles/fields/BaseField";
 import InputTitles from "@styles/inputTitles";
 import CustomDataGrid from "@styles/tables";
 
@@ -444,119 +443,28 @@ export const BrokerListComponent = () => {
                     
                             </Typography>
     
-        <Link href="/brokers?register" underline="none">
-          <Button
-            variant="standard"
-            color="primary"
-            size="large"
-            sx={{
-              height: "2.6rem",
-              backgroundColor: "transparent",
-              border: "1.4px solid #63595C",
-              borderRadius: "4px",
-            }}
-          >
-            <Typography
-              letterSpacing={0}
-              fontSize="80%"
-              fontWeight="bold"
-              color="#63595C"
-            >
-              Registrar nuevo corredor
-            </Typography>
 
-            <Typography
-              fontFamily="icomoon"
-              fontSize="1.2rem"
-              color="#63595C"
-              marginLeft="0.9rem"
-            >
-              &#xe927;
-            </Typography>
-          </Button>
-        </Link>
       </Box>
-      <Box container display="flex" flexDirection="column" mt={3}>
-        <InputTitles>Buscar corredor</InputTitles>
-        <Box
-          container
-          display="flex"
-          flexDirection="row"
-          mt={2}
-          alignItems="center"
-        >
-          <Button
-            variant="standard"
-            size="medium"
-            onClick={() => {
-              setFilter(filter === "broker" ? "" : "broker");
-            }}
-            sx={{
-              height: "2rem",
-              backgroundColor: "transparent",
-              border: "1.4px solid #5EA3A3",
-              borderRadius: "4px",
-              marginRight: "0.3rem",
-              ...(filter === "broker" && { borderWidth: 2 }),
-            }}
-          >
-            <Typography
-              letterSpacing={0}
-              fontSize="85%"
-              fontWeight="600"
-              color="#5EA3A3"
-              textTransform="none"
-            >
-              Corredor
-            </Typography>
-          </Button>
-          <Button
-            variant="standard"
-            size="medium"
-            onClick={() => {
-              setFilter(filter === "document" ? "" : "document");
-            }}
-            sx={{
-              height: "2rem",
-              backgroundColor: "transparent",
-              border: "1.4px solid #5EA3A3",
-              borderRadius: "4px",
-              marginRight: "0.3rem",
-              ...(filter === "document" && { borderWidth: 2 }),
-            }}
-          >
-            <Typography
-              letterSpacing={0}
-              fontSize="85%"
-              fontWeight="600"
-              color="#5EA3A3"
-              textTransform="none"
-            >
-              Nº ID Corredor
-            </Typography>
-          </Button>
-
-          <BaseField
-            placeholder="Escriba su respuesta aquí"
-            value={query}
-            onChange={(evt) => {
-              setQuery(evt.target.value);
-            }}
-            onKeyPress={(event) => {
+      <ListToolbar
+        placeholder="Buscar por corredor, nº id corredor"
+        value={query}
+        onChange={event => setQuery(event.target.value)}
+        onKeyDown={(event) => {
               if (event.key === "Enter") {
                 fetch({ page: 1, ...(Boolean(filter) && { [filter]: query }) });
                 setPage(1);
               }
             }}
-            InputProps={{
-              endAdornment: <SearchOutlined sx={{ color: "#5EA3A3" }} />,
-            }}
-          />
-        </Box>
-      </Box>
+        filters={{"broker":"Corredor","document":"Nº ID Corredor"}}
+        filter={filter}
+        setFilter={setFilter}
+        href="/brokers?register"
+        primary="Registrar nuevo corredor"
+      />
+
       <Box
         container
-        marginTop={4}
+        marginTop={2}
         display="flex"
         flexDirection="column"
         width="100%"
@@ -592,7 +500,7 @@ export const BrokerListComponent = () => {
                 alignItems="center"
               >
                 <Typography fontSize="0.8rem" fontWeight="600" color="#5EA3A3">
-                  {page * 15 - 14} - {page * 15} de {dataCount}{" "}
+                  {dataCount ? page * 15 - 14 : 0} - {Math.min(page * 15, dataCount || 0)} de {dataCount || 0}{" "}
                 </Typography>
                 <Box
                   container

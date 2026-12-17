@@ -1,6 +1,6 @@
-import { getAccessToken } from "@lib/auth/session";
+import { dialogSx, formRowSx } from "@components/FormLayout";
+import { actionSx, fieldSx } from "@components/ListToolbar";
 import { useEffect, useRef, useState } from "react";
-import Axios from "axios";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import CloseIcon from "@mui/icons-material/Close";
@@ -32,7 +32,7 @@ import ClientSelect1 from "@components/selects/customerSelect";
 import ClientSelect from "@components/selects/customerSelect2";
 import EgressSelect1 from "@components/selects/egressSelect";
 import EgressSelect from "@components/selects/egressSelect2";
-import OperationSelect from "@components/selects/negotiationSummaryOpSelect";
+
 //Toastify
 import { Toast } from "@components/toast";
 
@@ -54,15 +54,8 @@ import scrollSx from "@styles/scroll";
 
 import {
   CreateNegotiationSummary,
-  DeleteDepositById,
-  GetDepositsOnly,
-  GetAccountTypeById,
-  GetBankById,
   GetRiskProfile,
-  GetNegotiationSummary,
   GetPurchaseOrderPDF,
-  GetSummaryByID,
-  ModifyDepositQuery,
   ModifyNegotiationSummary,
 } from "./queries";
 
@@ -71,32 +64,36 @@ import moment from "moment/moment";
 
 const steps = ["Primer paso", "Segundo paso", "Tercer paso"];
 
+const detailRowSx = (deposit, header) => ({
+  display: "grid", alignItems: "center", columnGap: 1,
+  minWidth: deposit ? 740 : 520,
+  gridTemplateColumns: deposit
+    ? "minmax(0, 1fr) minmax(0, 1fr) 120px minmax(150px, 20%) 40px 40px"
+    : "minmax(0, 1fr) 120px minmax(150px, 20%) 40px 40px",
+  py: 1, px: 1, bgcolor: header ? "#f5f8f8" : "transparent",
+  borderBottom: "1px solid #e0ebeb",
+  "& > .MuiTypography-root": { width: "100%", overflowWrap: "anywhere" },
+  ["& > :nth-child(" + (deposit ? 4 : 3) + ")"]: { textAlign: "right", boxSizing: "border-box", pr: 1 },
+});
+
 export const NegotiationSummary = ({
   formik,
   formik2,
   ToastContainer,
-  Deposits,
+  Deposits: deposit,
+  loaded,
+  removed,
+  busy,
+  depositSaved,
+  discountSaved,
   PendingAccounts,
   expectedPendingAccounts,
+  expectedDeposits,
   handleDeletePendingAccount,
   handleDeleteDeposits,
   option,
 }) => {
-  //Get ID from URL
-
-  const API_URL = process.env.NEXT_PUBLIC_API_URL;
-
   const {
-    fetch: fetch,
-    loading: loading,
-    error: error,
-    data: data,
-  } = useFetch({ service: GetNegotiationSummary, init: false });
-
-
- //Este es el fetch importante al momento de crear un resumen de negociación
-  //este usa una funcion llamada CreateNegotiationSummary el cual está creada en /views/administration/negotiation-summary/components.js
- const {
     fetch: fetchCreateSummary,
     loading: loadingCreateSummary,
     error: errorCreateSummary,
@@ -117,241 +114,68 @@ export const NegotiationSummary = ({
     data: dataPurchaseOrder,
   } = useFetch({ service: GetPurchaseOrderPDF, init: false });
 
-  const {
-    fetch: fetchSummaryByID,
-    loading: loadingSummaryByID,
-    error: errorSummaryByID,
-    data: dataSummaryByID,
-  } = useFetch({ service: GetSummaryByID, init: false });
-
-//esta es la constante que define el id en el formulario de creación
-  const [id, setID] = useState("");
-  const [OpID, setOpID] = useState("");
   const router = useRouter();
-  //esta constante se encarga de manejar el almacenamiento de los datos ingresados en el formulario
-  const [NegotiationSummaryData, setNegotiationSummaryData] = useState({});
-// Estados para billId
-
-  const [manualAdjustment, setManualAdjustment] = useState(0);
-  const adjustmentLoadedFor = useRef(null);
-  const [observations, setObservations] = useState("");
-  const [deposit, setDeposit] = useState([]);
-  const currentSummary = option === "modify" ? dataSummaryByID?.data : null;
+  const id = router.query.id;
+  const opIdSelected = router.query.opId;
+  const [OpID, setOpID] = useState(opIdSelected || "");
+  const currentSummary = option === "modify" ? loaded?.summary : null;
+  const data = loaded?.operation;
+  const operation = currentSummary || data?.data?.operation;
+  const isOperationExists = option === "register" && Boolean(loaded?.summary);
+  const [modalOpen, setModalOpen] = useState(isOperationExists);
+  const handleCloseModal = () => setModalOpen(false);
   const moneyValue = (value) => Number(value) || 0;
+  const [manualAdjustment, setManualAdjustment] = useState(moneyValue(currentSummary?.manualAdjustment));
+  const [observations, setObservations] = useState(currentSummary?.observations || "");
+  const saving = useRef(false);
+  const disabled = !data || busy || isOperationExists || OpID !== opIdSelected ||
+    loadingCreateSummary || loadingModifySummary || Boolean(dataModifySummary || dataCreateSummary);
   const discountTotal = PendingAccounts.reduce((total, item) => total + moneyValue(item.amount), 0);
-  const operationValues = currentSummary || NegotiationSummaryData;
-  const totalToDisburse = Math.round(
+  const operationValues = operation || {};
+  const discountsChanged = JSON.stringify(PendingAccounts) !== JSON.stringify(loaded?.summary?.pendingAccounts || []);
+  const totalToDisburse = currentSummary?.total != null && !discountsChanged
+    ? moneyValue(currentSummary.total) : Math.round(
     moneyValue(operationValues.valueToDiscount) - moneyValue(operationValues.investorDiscount) -
     moneyValue(operationValues.billValue) - discountTotal
   );
   const totalDeposited = (deposit || []).reduce((total, item) => total + moneyValue(item.amount), 0);
   const pendingToDisburse = totalToDisburse - totalDeposited - moneyValue(manualAdjustment);
 
+  const savedBillId = (currentSummary?.billId || "").replace(/^FE-/i, "");
+  const [billId, setBillId] = useState(savedBillId);
+  const handleOpIdChange = (e) => {
+    if (/^\d*$/.test(e.target.value)) setOpID(e.target.value);
+  };
+  const handleOpEntered = () => {
+    if (OpID && option === "register" && OpID !== opIdSelected) {
+      router.push({ pathname: router.pathname, query: { register: "", opId: OpID } });
+    }
+  };
+
+  const dirty = billId !== savedBillId || observations !== (currentSummary?.observations || "") ||
+    manualAdjustment !== moneyValue(currentSummary?.manualAdjustment) ||
+    discountsChanged;
   useEffect(() => {
-    if (option === "modify" && currentSummary?.id && adjustmentLoadedFor.current !== currentSummary.id) {
-      setManualAdjustment(moneyValue(currentSummary.manualAdjustment));
-      adjustmentLoadedFor.current = currentSummary.id;
-    }
-  }, [option, currentSummary?.id, currentSummary?.manualAdjustment]);
-
-
- // Añade este estado
-const [idFromUrl, setIdFromUrl] = useState(false);
-// Una recarga de los descuentos no debe sobrescribir la factura en edición.
-const [billDraft, setBillDraft] = useState(null);
-const billKey = option === "modify" ? id : OpID;
-const savedBillId = (currentSummary?.billId || "").replace(/^FE-/i, "");
-const billId = billDraft && billDraft.key === billKey ? billDraft.value : savedBillId;
-const getFullBillId = () => billId ? `FE-${billId}` : "";
-// Actualiza el useEffect
-useEffect(() => {
-  if (router && router.query.opId ) {
-    setOpID(router.query.opId);
-    
-    if (option === "modify") {
-      setID(router.query.id);
-   
-    } else {
-      
-      setID(prevID => {
-        if (!prevID) {
-          setIdFromUrl(true);
-          return router.query.id;
-        }
-        return prevOpID;
-      });
-    }
-  }
-}, [router.query, option]);
-
-// Función para manejar cambios en el input
-const handleOpIdChange = (e) => {
-  if (option !== "modify") {
-    const value = e.target.value;
-    // Validación para solo números
-    if (value === '' || /^[0-9]+$/.test(value)) {
-      setOpID(value);
-      setIdFromUrl(false);
-      
-      // Resetear el estado de existencia cuando el usuario cambia el opId
-      if (value !== opIdSelected) {
-        setIsOperationExists(false);
-        setModalOpen(false);
-      }
-    }
-  }
-};
-
-
-
-  useEffect(() => {
-   
-    
-    if (OpID) {
-   
-      setOpIdSelected(OpID)
-      fetchSummaryByID(OpID)
-        .then(() => {
-         
-          
-        })
-        .catch((error) => {
-          console.error("Fetch error:", error);  // Muestra el error si hay problemas
-        });
-    }
-  }, [id, PendingAccounts]);
-
-
-
-
-
-  useEffect(() => {
-
-    
-    if (OpID) {
-   
-      fetch(OpID)
-        .then(() => {
-          setDeposit(data?.data?.emitterDeposits)
-          // Verifica el estado de los datos después del fetch
-         
-            
-        })
-        .catch((error) => {
-          console.error("Fetch Deposits error:", error);  // Muestra el error si hay problemas
-        });
-    }
-  }, [id, Deposits]);
-
-  //aca es donde se traer el pending account
-
-  //useEffect(() => {
-   // if (id) fetch(id);
-  //}, [id, PendingAccounts]);
-  const [opIdSelected,setOpIdSelected]=useState(null);
-  const [modalOpen, setModalOpen] = useState(false);
-  const [negotiationSummarySelected,setNegotiationSummarySelected]=useState([]);
-  const [notFound,setNotFound]=useState(null);
-  const handleCloseModal = () => setModalOpen(false);
-  const [isOperationExists, setIsOperationExists] = useState(false);
- 
-
-useEffect(() => {
-  // Solo verificar en modo "register" y cuando opIdSelected tenga valor
-  if (opIdSelected && option === "register") {
-    const fetchOperations = async () => {
-      try {
-        const response = await Axios.get(
-          `${API_URL}/report/negotiationSummary?opId=${opIdSelected}&mode=query`,
-          {
-            headers: {
-              authorization: `Bearer ${getAccessToken()}`,
-            },
-          }
-        );
-
-        if (response && response.data) {
-          setIsOperationExists(true);
-          setNegotiationSummarySelected(response.data);
-          setNotFound(false);
-          
-          // MOSTRAR MODAL AUTOMÁTICAMENTE solo en modo register
-          setModalOpen(true);
-        } else {
-          console.warn("Datos vacíos en la respuesta de la API.");
-          setNegotiationSummarySelected(null);
-          setIsOperationExists(false);
-          setModalOpen(false);
-        }
-      } catch (error) {
-        console.error("Error al obtener las operaciones:", error);
-
-        if (error.response && error.response.status === 404) {
-          setNotFound(true);
-          setNegotiationSummarySelected(null);
-          setIsOperationExists(false);
-          setModalOpen(false);
-        } else {
-          setNegotiationSummarySelected(null);
-          setIsOperationExists(false);
-          setModalOpen(false);
-        }
-      }
+    if (dataCreateSummary || dataModifySummary || !(dirty || busy || formik.dirty || formik2.dirty ||
+        loadingCreateSummary || loadingModifySummary)) return;
+    const warn = (event) => {
+      event.preventDefault();
+      event.returnValue = "";
     };
-
-    fetchOperations();
-  }
-}, [opIdSelected, option]); // Agregar option como dependencia
-
-
-
-// REEMPLAZA los useEffects de observations y billId con este único useEffect
-useEffect(() => {
-  if (data) {
-    
-    const depositData = data?.data?.emitterDeposits || [];
-    setDeposit(depositData);
-   
-    Toast("Resumen de negociación cargado con éxito", "success");
-    
-    // Solo cargar observations si no hemos modificado manualmente
-    if (!observationsModified) {
-      const observationsFromData = dataSummaryByID?.data?.observations || "";
-      setObservations(observationsFromData);
-    }
-    
-    setNegotiationSummaryData({
-      opId: OpID,
-      emitter: data?.data?.emitter?.name,
-      emitterId: data?.data?.emitter?.document,
-      payer: data?.data?.payer?.name,
-      payerId: data?.data?.payer?.document,
-      ...data?.data?.operation,
-      billId: getFullBillId(),
-      date: today,
-      manualAdjustment,
-      pendingAccounts: PendingAccounts,
-      
-      observations: observations, // Usar el estado actual de observations
-    });
-  }
-
-  if (error) {
-    error.message == "El Cliente no posee perfil de riesgo"
-      ? Toast(error.message, "error")
-      : Toast("La operación no existe", "error");
-  }
-}, [
-  data,
-  error,
-  OpID,
-  manualAdjustment,
-  deposit,
-  PendingAccounts,
-]);
-
-
-
+    const confirmNavigation = (url) => {
+      if (window.confirm("Hay cambios pendientes. ¿Quieres salir sin esperar a que se guarden?")) return;
+      const cancelled = Object.assign(new Error("Navegación cancelada"), { cancelled: true });
+      router.events.emit("routeChangeError", cancelled, url, { shallow: false });
+      throw cancelled;
+    };
+    window.addEventListener("beforeunload", warn);
+    router.events.on("routeChangeStart", confirmNavigation);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      router.events.off("routeChangeStart", confirmNavigation);
+    };
+  }, [router.events, dirty, busy, formik.dirty, formik2.dirty, loadingCreateSummary, loadingModifySummary,
+      dataCreateSummary, dataModifySummary]);
 
   useEffect(() => {
     if (dataCreateSummary) {
@@ -378,7 +202,7 @@ if (errorCreateSummary) {
     Toast(`${errorCreateSummary.message}`, "error");
   }
 }
-  }, [dataCreateSummary, errorCreateSummary, notFound, router]);
+  }, [dataCreateSummary, errorCreateSummary, router]);
 
 
   useEffect(() => {
@@ -394,56 +218,16 @@ if (errorCreateSummary) {
         ? Toast(`${Object.values(errorModifySummary.message)}`, "error")
         : Toast(`${errorModifySummary.message}`, "error");
     }
-  }, [dataModifySummary, errorModifySummary]);
+  }, [dataModifySummary, errorModifySummary, router]);
 
   useEffect(() => {
-    if (
-      formik.errors &&
-      Object.keys(formik.errors).length === 0 &&
-      formik.isSubmitting
-    ) {
-      //Close pending accounts modal
-      handleClose();
-    }
-  }, [formik.errors, formik.isSubmitting]);
+    if (discountSaved) setOpen([false, null]);
+  }, [discountSaved]);
 
   useEffect(() => {
-    if (
-      formik2.errors &&
-      Object.keys(formik2.errors).length === 0 &&
-      formik2.isSubmitting
-    ) {
-      //Close pending deposis modal
-      handleClose2();
-    }
-  }, [formik2.errors, formik2.isSubmitting]);
+    if (depositSaved) setOpen2([false, null]);
+  }, [depositSaved]);
 
-  //Get today's date
-
-  const fns = require("date-fns");
-  const today = fns.format(new Date(), "yyyy-MM-dd");
-
-  
-const handleOpEntered = async (e) => {
-  if (e.target.value && e.target.value.trim() !== "") {
-    const enteredOpId = e.target.value.trim();
-    setOpIdSelected(enteredOpId);
-    setOpID(enteredOpId); // También actualizar OpID
-    
-    // Hacer todos los fetches necesarios aquí
-    try {
-      await fetch(enteredOpId);
-      await fetchSummaryByID(enteredOpId);
-    } catch (error) {
-      console.error("Error fetching data:", error);
-    }
-    
-    // Solo hacer el fetch y redirección cuando se presiona Enter
-    router.push(
-      `/administration/negotiation-summary?${option}&opId=${enteredOpId}`
-    );
-  }
-};
   const [open, setOpen] = useState([false, null]);
 
   //maneja la apertura del cuadrado de agregar descuentos. cuando se crea el descuento toma la option add
@@ -452,7 +236,7 @@ const handleOpEntered = async (e) => {
     
     if (option === "add") {
       formik.resetForm();
-      formik.setFieldValue("opId", Number(OpID));//Aqui está el error
+      formik.setFieldValue("opId", OpID);
      
       setOpen([true, null]);
     } else {
@@ -463,95 +247,44 @@ const handleOpEntered = async (e) => {
 
 
   const handleClose = () => {
-    //Reset form
+    formik.resetForm();
     setOpen([false, null]);
   };
 
 
   
-  const {
-    fetch: fetchRisk,
-    loading: loadingRisk,
-    error: errorRisk,
-    data: dataRiskProfile,
-  } = useFetch({ service: GetRiskProfile, init: false });
-  
-  const {
-    fetch: fetchBank,
-    loading: loadingBank,
-    error: errorBank,
-    data: dataBank,
-  } = useFetch({ service: GetBankById, init: false });
-
-  const {
-    fetch: fetchAccountType,
-    loading: loadingAccountType,
-    error: errorAccountType,
-    data: dataAccountType,
-  } = useFetch({ service: GetAccountTypeById, init: false });
-  
-  
+  const [profile, setProfile] = useState(null);
+  const emitterId = data?.data?.emitter?.id;
   useEffect(() => {
-
-    if (data) {
-      
-      fetchRisk(data?.data?.emitter?.id);
-      
- 
-      
-    }
-    
-  }, [data]);
-
-
-  useEffect(() => {
-    
-    if (dataRiskProfile) {
-      
-      fetchBank(dataRiskProfile?.data?.bank)
-      
-     
-    }
-    
-  }, [dataRiskProfile]);
-
-  useEffect(() => {
-  
-    if (dataRiskProfile) {
-      
-      fetchAccountType(dataRiskProfile?.data?.account_type)
-      
-     
-    }
-    
-  }, [dataRiskProfile]);
-
-
+    if (!emitterId) return;
+    let active = true;
+    GetRiskProfile(emitterId)
+      .then((result) => { if (active) setProfile(result.data); })
+      .catch(() => { if (active) setProfile(null); });
+    return () => { active = false; };
+  }, [emitterId]);
 
   const [open2, setOpen2] = useState([false, null]);
 
   
-  const handleOpen2 = (option) => {
-   
-    if (option === "add") {
-      formik2.resetForm();
-     
-      formik2.setFieldValue("client", data?.data?.emitter?.id);
-      formik2.setFieldValue("operation", data?.data?.operation?.id[0]);
-      formik2.setFieldValue("beneficiary", data?.data?.emitterDeposits?.beneficiary);
-      formik2.setFieldValue("bank", dataBank?.data?.id);
-      formik2.setFieldValue("accountNumber", dataRiskProfile?.data?.account_number);
-      formik2.setFieldValue("accountType", dataAccountType?.data?.id);
-      setOpen2([true, option]);
-    } else {
-      setOpen2([true, option]);
-    }
-   
+  const handleOpen2 = () => {
+    formik2.resetForm();
+    formik2.setValues({
+      ...formik2.initialValues,
+      requestId: crypto.randomUUID(),
+      client: data.data.emitter.id,
+      bank: profile?.bank?.id || profile?.bank || null,
+      accountNumber: profile?.account_number || "",
+      accountType: profile?.account_type?.id || profile?.account_type || null,
+    }, false);
+    setActiveStep(0);
+    setOpen2([true, "add"]);
   };
 
   const handleClose2 = () => {
-    //Reset form
-    setOpen2(false);
+    if (busy) return;
+    formik2.resetForm();
+    setOpen2([false, null]);
   };
 
   const [open3, setOpen3] = useState(false);
@@ -567,11 +300,11 @@ const handleOpEntered = async (e) => {
 
   const handleOpen4 = (item) => {
     
-    setOpen4([true, item.id !== undefined ? item.id : item.client]);
+    setOpen4([true, item]);
   };
 
   const handleClose4 = () => {
-    setOpen4([false, null]);
+    if (!busy) setOpen4([false, null]);
   };
 
   const [open5, setOpen5] = useState([false, null]);
@@ -579,7 +312,7 @@ const handleOpEntered = async (e) => {
   
   const handleOpen5 = (item) => {
     
-    setOpen5([true, item.opId]);
+    setOpen5([true, item]);
   };
 
   const handleClose5 = () => {
@@ -603,128 +336,75 @@ const handleOpEntered = async (e) => {
   };
 
   const handleManualAdjustment = (value) => {
-    setManualAdjustment(value);
+    setManualAdjustment(value ?? 0);
   };
 
-// Agrega este estado para controlar si el usuario modificó las observations
-const [observationsModified, setObservationsModified] = useState(false);
-
-// useEffect para actualizar NegotiationSummaryData cuando cambien billId u observations
-useEffect(() => {
-  if (data && NegotiationSummaryData.opId) {
-    setNegotiationSummaryData(prevData => ({
-      ...prevData,
-      billId: getFullBillId(),
-      observations: observations,
-    }));
-  }
-}, [billId, observations, data]);
-
-// Modifica la función handleObservations
-const handleObservations = (e) => {
-  setObservations(e.target.value);
-  setObservationsModified(true); // Marcar como modificado por el usuario
-};
-
-  const handlePurchaseOrderClick = (e) => {
+  const handleObservations = (e) => setObservations(e.target.value);
+  const handlePurchaseOrderClick = () => {
     fetchPurchaseOrder(id);
     handleOpen3();
   };
-  //aca se cargan los depositos
+
   const handleEditDepositClick = (item) => {
-    formik2.setFieldValue("id", item.id);
-    formik2.setFieldValue("client", item.client);
-    formik2.setFieldValue("account", item.accountingControls[0].account);
-    formik2.setFieldValue("amount", item.amount);
-    formik2.setFieldValue("date", item.date);
-    formik2.setFieldValue(
-      "observations",
-      item.accountingControls[0].observations
-    );
-    formik2.setFieldValue("beneficiary", item.beneficiary);
-    formik2.setFieldValue("bank", item.bank.id);
-    formik2.setFieldValue("accountNumber", item.accountNumber);
-    formik2.setFieldValue("accountType", item.accountType);
-    formik2.setFieldValue("egressType", item.egressType);
-    formik2.setFieldValue("operation", item.operation);
-    formik2.setFieldValue("egressType", item.accountingControls[0].type);
-    formik2.setFieldValue("modify", true);
-    handleOpen2("edit");
-   
+    const control = item.accountingControls?.[0];
+    formik2.resetForm();
+    formik2.setValues({
+      id: item.id, client: item.client, amount: item.amount, date: item.date,
+      beneficiary: item.beneficiary, bank: item.bank?.id || item.bank,
+      accountNumber: item.accountNumber, accountType: item.accountType,
+      operation: item.operation, expectedUpdatedAt: item.updated_at,
+      account: control?.account || null, egressType: control?.type || null,
+      observations: control?.observations || "", modify: true,
+    }, false);
+    setActiveStep(0);
+    setOpen2([true, "edit"]);
   };
-  //acá se guardan los descuentos
+
   const handleEditPendingClick = (item) => {
-    
-    formik.setFieldValue("id", item.id);
-    
-    formik.setFieldValue("description", item.description);
-    formik.setFieldValue("amount", item.amount);
-    formik.setFieldValue("date", item.date);
-    formik.setFieldValue("third", item.third);
-    formik.setFieldValue("accountingControl", item.accountingControl);
-    formik.setFieldValue("typeExpenditure", item.typeExpenditure);
-    formik.setFieldValue("modify", true);
+    formik.resetForm();
+    formik.setValues({ ...item, modify: true }, false);
     handleOpen("edit");
   };
-  
-  const handleDeleteDepositClick = async (id) => {
-    
-    
+
+  const handleDeleteDepositClick = async (item) => {
+    if (await handleDeleteDeposits(item)) setOpen4([false, null]);
+  };
+
+  const handleDeletePendingClick = (item) => {
+    handleDeletePendingAccount(item);
+    handleClose5();
+  };
+
+  const handleButtonClick = async () => {
+    if (disabled || saving.current) return;
+    saving.current = true;
+    const invoice = billId ? "FE-" + billId : "";
+    const common = {
+      opId: opIdSelected, observations, manualAdjustment: moneyValue(manualAdjustment),
+      pendingAccounts: PendingAccounts,
+    };
     try {
-        // Intenta eliminar el depósito
-        
-        
-        DeleteDepositById(id);
-    } catch (error) {
-      
-        // Manejar el error, si ocurre
-        console.error("Error eliminando el depósito:", error);
-        // Aquí puedes mostrar una notificación si es necesario
+      if (option === "modify") {
+        await fetchModifySummary({
+          ...common,
+          expectedDeposits,
+          ...(billId !== savedBillId && { billId: invoice }),
+          expectedSummary: currentSummary.expectedSummary,
+          expectedPendingAccounts,
+          removedPendingAccountIds: removed,
+        }, id);
+      } else {
+        const { emitter, payer } = data.data;
+        await fetchCreateSummary({
+          ...operation, ...common, expectedDeposits, emitter: emitter.name, emitterId: emitter.document,
+          payer: payer.name, payerId: payer.document, billId: invoice,
+          date: moment().format("YYYY-MM-DD"),
+        });
+      }
     } finally {
-        // Esto se ejecuta sin importar si hubo un error o no
-        handleDeleteDeposits(id);
-        setOpen4([false, null]);
+      saving.current = false;
     }
-};
-
-  
-
-  const handleDeletePendingClick = (id) => {
-    handleDeletePendingAccount(id);
-    setOpen5([false, null]);
   };
-
-useEffect(() => {
-  // También cargar observations en modo modify
-  if (option === "modify" && dataSummaryByID?.data?.observations) {
-    setObservations(dataSummaryByID.data.observations);
-  }
-}, [dataSummaryByID, option]);
-
-
-const handleButtonClick = () => {
-  if (isOperationExists && option === "register") {
-    setModalOpen(true);
-    return;
-  }
-
-  const updatedNegotiationData = {
-    ...NegotiationSummaryData,
-    billId: getFullBillId(),
-  };
-
-  if (option === "modify") {
-    fetchModifySummary({
-      opId: updatedNegotiationData.opId,
-      ...(billId !== savedBillId && { billId: updatedNegotiationData.billId }),
-      observations: updatedNegotiationData.observations,
-      pendingAccounts: updatedNegotiationData.pendingAccounts,
-      expectedPendingAccounts,
-    }, id);
-  } else {
-    fetchCreateSummary(updatedNegotiationData);
-  }
-};
 
 const handleButtonGoToSummaryClick = () => {
   const baseUrl = window.location.origin;
@@ -739,78 +419,20 @@ const handleButtonGoToSummaryClick = () => {
   return (
     <>
       <Box display="flex" flexDirection="column">
-        <Box display="flex" flexDirection="row" justifyContent="space-between">
+        <Box display="flex" flexWrap="wrap" gap={1} alignItems="center" justifyContent="space-between">
           <BackButton path="/administration/negotiation-summary/summaryList" />
+          <Typography role="status" color="text.secondary" sx={{ alignSelf: "center" }}>
+            {busy ? "Confirmando giro…" : dirty && !dataCreateSummary && !dataModifySummary
+              ? "Cambios pendientes de guardar" : ""}
+          </Typography>
 
-    <Button
-  variant="contained"
-  color="primary"
-  size="large"
-  onClick={handleButtonClick}
-  disabled={
-    loadingCreateSummary || 
-    loadingModifySummary || 
-    dataCreateSummary || 
-    dataModifySummary ||
-    (isOperationExists && option === "register") // Nueva condición para deshabilitar
-  }
-  sx={{
-    height: "2.6rem",
-    backgroundColor: (dataCreateSummary || dataModifySummary) ? "#4caf50" : "#488B8F",
-    border: "1.4px solid",
-    borderColor: (dataCreateSummary || dataModifySummary) ? "#4caf50" : "#5EA3A3",
-    borderRadius: "4px",
-    "&:hover": {
-      backgroundColor: (dataCreateSummary || dataModifySummary) ? "#4caf50" : 
-                     (isOperationExists && option === "register") ? "#cccccc" : "#5EA3A3", // Manejar hover cuando está deshabilitado por existencia
-    },
-    "&:disabled": {
-      backgroundColor: (dataCreateSummary || dataModifySummary) ? "#4caf50" : "#cccccc",
-      borderColor: (dataCreateSummary || dataModifySummary) ? "#4caf50" : "#999999",
-      cursor: (dataCreateSummary || dataModifySummary) ? "default" : "not-allowed"
-    }
-  }}
->
-  {(loadingCreateSummary || loadingModifySummary) ? (
-    <>
-      <CircularProgress size={16} color="inherit" sx={{ mr: 1 }} />
-      <Typography
-        letterSpacing={0}
-        fontSize="80%"
-        fontWeight="bold"
-        color="#FFFFFF"
-      >
-        GUARDANDO...
-      </Typography>
-    </>
-  ) : (
-    <>
-      <Typography
-        letterSpacing={0}
-        fontSize="80%"
-        fontWeight="bold"
-        color="#FFFFFF"
-      >
-        {(dataCreateSummary || dataModifySummary) 
-          ? "GUARDADO" 
-          : (isOperationExists && option === "register") 
-            ? "RESUMEN EXISTE"  // Texto diferente cuando ya existe
-            : option === "modify" ? "MODIFICAR" : "GUARDAR"}
-      </Typography>
-      <i
-        className="fa-regular fa-floppy-disk"
-        style={{ 
-          color: "#FFFFFF", 
-          marginLeft: "0.5rem",
-          // Ocultar icono cuando ya está guardado o cuando existe resumen
-          display: (dataCreateSummary || dataModifySummary || (isOperationExists && option === "register")) 
-            ? "none" 
-            : "inline-block"
-        }}
-      ></i>
-    </>
-  )}
-</Button>
+    <Button variant="contained" onClick={handleButtonClick} disabled={disabled} sx={actionSx}>
+            {loadingCreateSummary || loadingModifySummary ? (
+              <><CircularProgress size={16} color="inherit" sx={{ mr: 1 }} />Guardando…</>
+            ) : dataCreateSummary || dataModifySummary ? "Guardado"
+              : isOperationExists && option === "register" ? "Resumen existente"
+              : option === "modify" ? "Modificar" : "Guardar"}
+          </Button>
         </Box>
         <Box marginBottom={3}>
           <Typography
@@ -823,15 +445,9 @@ const handleButtonGoToSummaryClick = () => {
           </Typography>
         </Box>
       </Box>
-      <Box display="flex" flexDirection="column" sx={{ ...scrollSx }}>
+      <Box display="flex" flexDirection="column" sx={{ ...scrollSx, minWidth: 0 }}>
         <Box display="flex" flexDirection="column">
-          <Box
-            display="grid"
-            gridTemplateColumns="1fr 1fr 1fr 1fr"
-            gridTemplateRows="1fr 1fr"
-            gap={2}
-            width="90%"
-          >
+          <Box display="grid" gridTemplateColumns={{ xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))", md: "repeat(4, minmax(0, 1fr))" }} gap={2} width="100%">
 <Box display="flex" flexDirection="column">
 
 
@@ -844,7 +460,7 @@ const handleButtonGoToSummaryClick = () => {
     size="small"
     type="number"
     onChange={handleOpIdChange}
-    disabled={option === "modify"}
+    disabled={option === "modify" || busy || (Boolean(data) && dirty)}
     value={OpID}
     onKeyDown={(e) => {
       if (e.key === "Enter") {
@@ -855,7 +471,7 @@ const handleButtonGoToSummaryClick = () => {
     onWheel={(e) => e.target.blur()}
     sx={{
       color: "#333333",
-      width: "35%",
+      width: "100%", maxWidth: "180px",
       "& .MuiOutlinedInput-root": {
         borderRadius: "4px",
         backgroundColor: option === "modify" ? "#E8E8E8" : "#F5F5F5",
@@ -885,28 +501,13 @@ const handleButtonGoToSummaryClick = () => {
             <TitleModal
               open={open[0]}
               handleClose={handleClose}
-              containerSx={{
-                width: "50%",
-                height: "max-content",
-              }}
+              containerSx={dialogSx}
               title={open[1] ? "Modificar descuento" : "Registrar descuento"}
             >
-              <Box
-                display="flex"
-                flexDirection="column"
-                mt={5}
-                sx={{ ...scrollSx }}
-                height="50vh"
-              >
+              <Box mt={3}>
                 <form onSubmit={formik.handleSubmit}>
-                  <Box display="flex" flexDirection="column">
-                    <Box
-                      display="flex"
-                      mb={4}
-                      flexDirection="row"
-                      position="relative"
-                      justifyContent="center"
-                    >
+                  <Box width="100%">
+                    <Box sx={formRowSx}>
                       <Box width="17vw">
                         <InputTitles>Fecha</InputTitles>
                         <LocalizationProvider dateAdapter={AdapterDayjs}>
@@ -977,13 +578,7 @@ const handleButtonGoToSummaryClick = () => {
                         />
                       </Box>
                     </Box>
-                    <Box
-                      display="flex"
-                      mb={4}
-                      flexDirection="row"
-                      position="relative"
-                      justifyContent="center"
-                    >
+                    <Box sx={formRowSx}>
                       <Box width="calc(34vw + 2.5em)">
                         <InputTitles>Descripción</InputTitles>
                         <MuiTextField
@@ -1019,13 +614,7 @@ const handleButtonGoToSummaryClick = () => {
                         </HelperText>
                       </Box>
                     </Box>
-                    <Box
-                      display="flex"
-                      mb={4}
-                      flexDirection="row"
-                      position="relative"
-                      justifyContent="center"
-                    >
+                    <Box sx={formRowSx}>
                       <Box width="17vw">
                         <InputTitles mb={2}>Monto</InputTitles>
                         <BaseField
@@ -1064,13 +653,7 @@ const handleButtonGoToSummaryClick = () => {
                       </Box>
                       <ClientSelect formik={formik} customer={"Cliente"} />
                     </Box>
-                    <Box
-                      display="flex"
-                      mb={4}
-                      flexDirection="row"
-                      position="relative"
-                      justifyContent="center"
-                    >
+                    <Box sx={formRowSx}>
                       <Box position="relative">
                         <Box width="17vw">
                           <EgressSelect formik={formik} />
@@ -1094,7 +677,7 @@ const handleButtonGoToSummaryClick = () => {
                     <Box>
                       <MuiButton
                         type="submit"
-                        onClick={formik.handleSubmit}
+                        disabled={formik.isSubmitting}
                         sx={{
                           mb: 2,
                           boxShadow: "none",
@@ -1123,35 +706,16 @@ const handleButtonGoToSummaryClick = () => {
             <TitleModal
               open={open2[0]}
               handleClose={handleClose2}
-              containerSx={{
-                width: "50%",
-                height: "max-content",
-              }}
+              containerSx={dialogSx}
               title={
-                open2[1] ? "Modificar giro-emisor" : "Registrar giro-emisor"
+                open2[1] === "edit" ? "Modificar giro-emisor" : "Registrar giro-emisor"
               }
             >
-              <Box
-                display="flex"
-                flexDirection="column"
-                mt={5}
-                sx={{ ...scrollSx }}
-                height="50vh"
-                alignItems="center"
-              >
+              <Box mt={3}>
                 <form onSubmit={formik2.handleSubmit}>
                   {activeStep === 0 && (
-                    <Box
-                      display="flex"
-                      flexDirection="column"
-                      alignItems="center"
-                    >
-                      <Box
-                        display="flex"
-                        mb={6}
-                        flexDirection="row"
-                        position="relative"
-                      >
+                    <Box width="100%">
+                      <Box sx={formRowSx}>
                         <ClientSelect1 formik={formik2} customer={"Cliente"} />
                         <Box ml={5} width="17vw">
                           <InputTitles>Fecha</InputTitles>
@@ -1198,11 +762,7 @@ const handleButtonGoToSummaryClick = () => {
                           </HelperText>
                         </Box>
                       </Box>
-                      <Box
-                        display="flex"
-                        flexDirection="row"
-                        alignItems="center"
-                      >
+                      <Box sx={formRowSx}>
                         <Box width="17vw">
                           <InputTitles mb={1}>Monto operación</InputTitles>
                           <BaseField
@@ -1236,29 +796,23 @@ const handleButtonGoToSummaryClick = () => {
                                 values.floatValue
                               );
                             }}
-                            placeholder="Ingresa monto de operación"
+                            placeholder="Monto del giro"
                           />
 
                           <HelperText>
                             {formik2.touched.amount && formik2.errors.amount}
                           </HelperText>
                         </Box>
-                        <OperationSelect formik={formik2} ml={5} disabled />
+                        <Box>
+                          <InputTitles>Operación</InputTitles>
+                          <TextField value={opIdSelected || ""} inputProps={{ "aria-label": "Operación" }} disabled />
+                        </Box>
                       </Box>
                     </Box>
                   )}
                   {activeStep === 1 && (
-                    <Box
-                      display="flex"
-                      flexDirection="column"
-                      alignItems="center"
-                    >
-                      <Box
-                        display="flex"
-                        mb={6}
-                        flexDirection="row"
-                        position="relative"
-                      >
+                    <Box width="100%">
+                      <Box sx={formRowSx}>
                         <Box mb={4} width="17vw">
                           <InputTitles>Beneficiario</InputTitles>
                           <MuiTextField
@@ -1299,12 +853,7 @@ const handleButtonGoToSummaryClick = () => {
                           </Box>
                         </Box>
                       </Box>
-                      <Box
-                        display="flex"
-                        mb={6}
-                        flexDirection="row"
-                        position="relative"
-                      >
+                      <Box sx={formRowSx}>
                         <Box mb={4} position="relative">
                           <Box width="17vw">
                             <AccountTypeSelect formik={formik2} />
@@ -1348,17 +897,8 @@ const handleButtonGoToSummaryClick = () => {
                     </Box>
                   )}
                   {activeStep === 2 && (
-                    <Box
-                      display="flex"
-                      flexDirection="column"
-                      alignItems="center"
-                    >
-                      <Box
-                        display="flex"
-                        mb={6}
-                        flexDirection="row"
-                        position="relative"
-                      >
+                    <Box width="100%">
+                      <Box sx={formRowSx}>
                         <Box mb={4} position="relative">
                           <Box width="17vw">
                             <EgressSelect1 formik={formik2} />
@@ -1370,7 +910,7 @@ const handleButtonGoToSummaryClick = () => {
                           </Box>
                         </Box>
                       </Box>
-                      <Box display="flex" flexDirection="row">
+                      <Box sx={formRowSx}>
                         <Box mb={4} width="calc(34vw + 3%)">
                           <InputTitles>Observaciones</InputTitles>
                           <MuiTextField
@@ -1410,18 +950,11 @@ const handleButtonGoToSummaryClick = () => {
                   )}
                 </form>
 
-                <Box
-                  sx={{
-                    display: "flex",
-                    flexDirection: "row",
-                    width: "calc(34vw + 4rem)",
-                    justifyContent: "space-between",
-                  }}
-                >
+                <Box display="flex" gap={1} justifyContent="space-between" mt={3}>
                   <Box>
                     <MuiButton
                       variant="standard"
-                      disabled={activeStep === 0}
+                      disabled={busy || activeStep === 0}
                       onClick={handleBack}
                       sx={{
                         mb: 2,
@@ -1453,8 +986,9 @@ const handleButtonGoToSummaryClick = () => {
                   <Box>
                     {activeStep === steps.length - 1 ? (
                       <MuiButton
-                        type="submit"
+                        type="button"
                         onClick={formik2.handleSubmit}
+                        disabled={busy || formik2.isSubmitting}
                         sx={{
                           mb: 2,
                           boxShadow: "none",
@@ -1588,7 +1122,7 @@ const handleButtonGoToSummaryClick = () => {
                     padding: "4px 8px",
                   }}
                 >
-                  {moment(data?.data?.operation?.opDate).format("DD/MM/YYYY")}
+                  {moment(currentSummary?.date || operation?.opDate).format("DD/MM/YYYY")}
                 </InputTitles>
               </Box>
             </Box>
@@ -1650,7 +1184,7 @@ const handleButtonGoToSummaryClick = () => {
             </Box>
           </Box>
         </Box>
-        <Box display="flex" flexDirection="column" marginTop={6} width="90%">
+        <Box display="flex" flexDirection="column" marginTop={4} width="100%">
           <Box
             display="flex"
             flexDirection="row"
@@ -1660,7 +1194,7 @@ const handleButtonGoToSummaryClick = () => {
             <InputTitles marginBottom={3}>
               <ValueFormat
                 prefix="$ "
-                value={data?.data?.operation?.futureValue || ""}
+                value={operation?.futureValue || ""}
               />
             </InputTitles>
           </Box>
@@ -1674,21 +1208,21 @@ const handleButtonGoToSummaryClick = () => {
               marginBottom={3}
               sx={{
                 color:
-                  typeof data?.data?.operation?.payedPercent === "string"
+                  typeof operation?.payedPercent === "string"
                     ? "#488B8F"
                     : "#63595C",
                 cursor:
-                  typeof data?.data?.operation?.discountedDays === "string"
+                  typeof operation?.discountedDays === "string"
                     ? "pointer"
                     : null,
               }}
               onClick={
-                typeof data?.data?.operation?.discountedDays === "string"
+                typeof operation?.discountedDays === "string"
                   ? handlePurchaseOrderClick
                   : null
               }
             >
-              {data?.data ? data?.data?.operation?.payedPercent : ""}
+              {data?.data ? operation?.payedPercent : ""}
             </InputTitles>
           </Box>
 
@@ -1701,7 +1235,7 @@ const handleButtonGoToSummaryClick = () => {
             <InputTitles marginBottom={3}>
               <ValueFormat
                 prefix="$ "
-                value={data?.data?.operation?.valueToDiscount || ""}
+                value={operation?.valueToDiscount || ""}
               />
             </InputTitles>
           </Box>
@@ -1712,7 +1246,7 @@ const handleButtonGoToSummaryClick = () => {
           >
             <InputTitles marginBottom={3}>Tasa de descuento</InputTitles>
             <InputTitles marginBottom={3}>
-              <ValueFormat value={data?.data?.operation?.discountTax || ""} /> %
+              <ValueFormat value={operation?.discountTax || ""} /> %
             </InputTitles>
           </Box>
           <Box
@@ -1725,21 +1259,21 @@ const handleButtonGoToSummaryClick = () => {
               marginBottom={3}
               sx={{
                 color:
-                  typeof data?.data?.operation?.discountedDays === "string"
+                  typeof operation?.discountedDays === "string"
                     ? "#488B8F"
                     : "#63595C",
                 cursor:
-                  typeof data?.data?.operation?.discountedDays === "string"
+                  typeof operation?.discountedDays === "string"
                     ? "pointer"
                     : null,
               }}
               onClick={
-                typeof data?.data?.operation?.discountedDays === "string"
+                typeof operation?.discountedDays === "string"
                   ? handlePurchaseOrderClick
                   : null
               }
             >
-              {data?.data ? data?.data?.operation?.discountedDays : ""}
+              {data?.data ? operation?.discountedDays : ""}
             </InputTitles>
           </Box>
           <Box
@@ -1753,7 +1287,7 @@ const handleButtonGoToSummaryClick = () => {
             <InputTitles marginBottom={3}>
               <ValueFormat
                 prefix="$ "
-                value={data?.data?.operation?.SMDiscount || ""}
+                value={operation?.SMDiscount || ""}
               />
             </InputTitles>
           </Box>
@@ -1768,7 +1302,7 @@ const handleButtonGoToSummaryClick = () => {
             <InputTitles marginBottom={3}>
               <ValueFormat
                 prefix="$ "
-                value={data?.data?.operation?.investorValue || ""}
+                value={operation?.investorValue || ""}
               />
             </InputTitles>
           </Box>
@@ -1793,7 +1327,7 @@ const handleButtonGoToSummaryClick = () => {
             <InputTitles marginBottom={3}>
               <ValueFormat
                 prefix="$ "
-                value={data?.data?.operation?.investorDiscount || ""}
+                value={operation?.investorDiscount || ""}
               />
             </InputTitles>
           </Box>
@@ -1808,7 +1342,7 @@ const handleButtonGoToSummaryClick = () => {
             <InputTitles marginBottom={3}>
               <ValueFormat
                 prefix="$ "
-                value={data?.data?.operation?.commissionValueBeforeTaxes || ""}
+                value={operation?.commissionValueBeforeTaxes || ""}
               />
             </InputTitles>
           </Box>
@@ -1823,7 +1357,7 @@ const handleButtonGoToSummaryClick = () => {
             <InputTitles marginBottom={3}>
               <ValueFormat
                 prefix="$ "
-                value={data?.data?.operation?.operationValue || ""}
+                value={operation?.operationValue || ""}
               />
             </InputTitles>
           </Box>
@@ -1846,7 +1380,7 @@ const handleButtonGoToSummaryClick = () => {
             <InputTitles marginBottom={3}>
               <ValueFormat
                 prefix="$ "
-                value={data?.data?.operation?.tableCommission || ""}
+                value={operation?.tableCommission || ""}
               />
             </InputTitles>
           </Box>
@@ -1859,7 +1393,7 @@ const handleButtonGoToSummaryClick = () => {
             <InputTitles marginBottom={3}>
               <ValueFormat
                 prefix="$ "
-                value={data?.data?.operation?.iva || ""}
+                value={operation?.iva || ""}
               />
             </InputTitles>
           </Box>
@@ -1870,12 +1404,12 @@ const handleButtonGoToSummaryClick = () => {
           >
             <InputTitles marginBottom={3}>Retención IVA</InputTitles>
             <InputTitles marginBottom={3}>
-              {data?.data?.operation?.retIva === 0 ? (
+              {operation?.retIva === 0 ? (
                 "0"
               ) : (
                 <ValueFormat
                   prefix="$ "
-                  value={data?.data?.operation?.retIva || ""}
+                  value={operation?.retIva || ""}
                 />
               )}
             </InputTitles>
@@ -1889,7 +1423,7 @@ const handleButtonGoToSummaryClick = () => {
             <InputTitles marginBottom={3}>
               <ValueFormat
                 prefix="$ "
-                value={data?.data?.operation?.retFte || ""}
+                value={operation?.retFte || ""}
               />
             </InputTitles>
           </Box>
@@ -1900,19 +1434,19 @@ const handleButtonGoToSummaryClick = () => {
           >
             <InputTitles marginBottom={3}>ICA</InputTitles>
             <InputTitles marginBottom={3}>
-              {data?.data?.operation?.retIca === 0 ? (
+              {operation?.retIca === 0 ? (
                 "0"
               ) : (
                 <ValueFormat
                   prefix="$ "
-                  value={data?.data?.operation?.retIca || ""}
+                  value={operation?.retIca || ""}
                 />
               )}
             </InputTitles>
           </Box>
-          <Box display="flex" flexDirection="row" width="100%">
+          <Box display="flex" flexWrap="wrap" alignItems="center" gap={1} mb={3} width="100%">
             <Box>
-              <InputTitles marginBottom={10}>Valor Factura</InputTitles>
+              <InputTitles>Valor Factura</InputTitles>
             </Box>
             <Box flexGrow={1} />
             <Box
@@ -1920,7 +1454,7 @@ const handleButtonGoToSummaryClick = () => {
               flexDirection="row"
               justifyContent="flex-end"
               alignItems="center"
-              mb={10}
+              flexWrap="wrap" gap={1}
             >
 
 <Box display="flex" alignItems="center" gap={1}>
@@ -1939,37 +1473,23 @@ const handleButtonGoToSummaryClick = () => {
     size="small"
     type="text"
     value={billId}
+    disabled={disabled}
     onChange={(e) => {
       // Permitir letras, números y algunos caracteres especiales comunes
       // Remover solo caracteres no deseados, mantener alfanumérico y guiones
       const value = e.target.value.toUpperCase()
         .replace(/[^A-Z0-9\-_]/g, ''); // Solo permite letras, números, guiones y guiones bajos
-      setBillDraft({ key: billKey, value: value.replace(/^FE-/, "") });
+      setBillId(value.replace(/^FE-/, ""));
     }}
     placeholder="Número de factura"
-    sx={{
-      color: "#333333",
-      width: "200px", // Un poco más ancho para texto alfanumérico
-      "& .MuiOutlinedInput-root": {
-        borderRadius: "4px",
-        backgroundColor: "transparent",
-        "& fieldset": {
-          borderColor: "#63595C",
-        },
-        "&:hover fieldset": {
-          borderColor: "#63595C",
-        },
-        "&.Mui-focused fieldset": {
-          borderColor: "#63595C",
-        },
-      },
-    }}
+    inputProps={{ "aria-label": "Número de factura" }}
+    sx={{ ...fieldSx, width: { xs: "150px", sm: "200px" } }}
   />
 </Box>
               <InputTitles ml={2}>
                 <ValueFormat
                   prefix="$ "
-                  value={data?.data?.operation?.billValue || ""}
+                  value={operation?.billValue || ""}
                 />
               </InputTitles>
             </Box>
@@ -1983,48 +1503,34 @@ const handleButtonGoToSummaryClick = () => {
               }}
             />
           </Box>
-          <Box
-            display="flex"
-            flexDirection="row"
-            justifyContent="space-between"
-            mt={5}
-            mb={5}
-          >
+          <Box display="flex" gap={2} alignItems="center" flexWrap="wrap" justifyContent="space-between" my={2}>
             <InputTitles sx={{ color: "#488B8F" }}>
               DETALLE DE SALDOS PENDIENTES,<br></br>COMPENSACIONES Y DESCUENTOS
             </InputTitles>
             <Box display="flex" flexDirection="row">
               <Button
                 onClick={() => handleOpen("add")}
-                variant="standard"
+                variant="outlined"
                 startIcon={<i className="far fa-circle-plus" />}
-                disabled={data?.data ? false : true}
-                sx={{
-                  color: "#5EA3A3",
-                  backgroundColor: "#5EA3A31A",
-                  borderRadius: "4px",
-                  width: "14vw",
-                  boxShadow: "none",
-                  textTransform: "none",
-                  fontWeight: "600",
-                  "& .MuiButton-startIcon i": {
-                    fontSize: "16px",
-                  },
-                }}
+                disabled={disabled}
+                sx={actionSx}
               >
                 Agregar nuevo
               </Button>
             </Box>
           </Box>
+          <Typography variant="body2" color="text.secondary" mb={2}>
+            Los cambios en descuentos se confirman al guardar el resumen.
+          </Typography>
           {PendingAccounts.length > 0 ? (
-            <Box display="flex" flexDirection="column" width="100%" mb={5}>
-              <Box display="flex" flexDirection="row" width="100%">
+            <Box sx={{ mb: 3, overflowX: "auto" }}>
+              <Box sx={detailRowSx(false, true)}>
                 <InputTitles width="60%">Descripción</InputTitles>
                 <InputTitles width="20%">Fecha</InputTitles>
                 <InputTitles width="20%">Monto</InputTitles>
               </Box>
-              {PendingAccounts.map((item, index) => (
-                <Box display="flex" flexDirection="row" mt={3} key={index}>
+              {PendingAccounts.map((item) => (
+                <Box sx={detailRowSx(false, false)} key={item.id || item.clientKey}>
                   <CustomTooltip
                     title={item.description}
                     arrow
@@ -2048,7 +1554,7 @@ const handleButtonGoToSummaryClick = () => {
                       color="#333333"
                       width="60%"
                     >
-                      {item.description.length > 50
+                      {item.description?.length > 50
                         ? item.description.substring(0, 50) + "..."
                         : item.description}
                     </Typography>
@@ -2073,12 +1579,16 @@ const handleButtonGoToSummaryClick = () => {
                   </Typography>
                   <IconButton
                     sx={{ color: "#5EA3A3" }}
+                    disabled={disabled}
+                    aria-label={"Editar descuento " + item.description}
                     onClick={() => handleEditPendingClick(item)}
                   >
                     <i className="far fa-pen-to-square" />
                   </IconButton>
                   <IconButton
                     sx={{ color: "#5EA3A3" }}
+                    aria-label={"Anular descuento " + item.description}
+                    disabled={disabled}
                     onClick={() => handleOpen5(item)}
                   >
                     <i className="far fa-trash" />
@@ -2096,49 +1606,37 @@ const handleButtonGoToSummaryClick = () => {
               }}
             />
           </Box>
-          <Box
-            display="flex"
-            flexDirection="row"
-            justifyContent="space-between"
-            mt={5}
-            mb={5}
-          >
+          <Box display="flex" gap={2} alignItems="center" flexWrap="wrap" justifyContent="space-between" my={2}>
             <InputTitles sx={{ color: "#488B8F" }}>
               CONSIGNACIONES DE LA <br></br>OPERACIÓN
             </InputTitles>
             <Box display="flex" flexDirection="row">
               <Button
-                onClick={() => handleOpen2("add")}
-                variant="standard"
+                onClick={handleOpen2}
+                variant="outlined"
                 startIcon={<i className="far fa-circle-plus" />}
-                disabled={data?.data ? false : true}
-                sx={{
-                  color: "#5EA3A3",
-                  backgroundColor: "#5EA3A31A",
-                  borderRadius: "4px",
-                  width: "14vw",
-                  boxShadow: "none",
-                  textTransform: "none",
-                  fontWeight: "600",
-                  "& .MuiButton-startIcon i": {
-                    fontSize: "16px",
-                  },
-                }}
+                disabled={disabled || currentSummary?.hasDetail === false}
+                sx={actionSx}
               >
                 Agregar nuevo
               </Button>
             </Box>
           </Box>
+          <Typography variant="body2" color="text.secondary" mb={2}>
+            {currentSummary?.hasDetail === false
+              ? "No hay detalles de operación para asociar nuevos giros."
+              : "Cada giro se guarda o anula al confirmar su formulario."}
+          </Typography>
           {deposit?.length > 0 ? (
-            <Box display="flex" flexDirection="column" width="100%" mb={5}>
-              <Box display="flex" flexDirection="row" width="100%">
+            <Box sx={{ mb: 3, overflowX: "auto" }}>
+              <Box sx={detailRowSx(true, true)}>
                 <InputTitles width="30%">Beneficiario</InputTitles>
                 <InputTitles width="30%">Cuenta Bancaria</InputTitles>
                 <InputTitles width="15%">Fecha</InputTitles>
                 <InputTitles width="15%">Monto</InputTitles>
               </Box>
-              {deposit?.map((item, index) => (
-                <Box display="flex" flexDirection="row" mt={3} key={index}>
+              {deposit?.map((item) => (
+                <Box sx={detailRowSx(true, false)} key={item.id}>
                   <CustomTooltip
                     title={item.beneficiary}
                     arrow
@@ -2162,7 +1660,7 @@ const handleButtonGoToSummaryClick = () => {
                       color="#333333"
                       width="30%"
                     >
-                      {item.beneficiary.length > 30
+                      {item.beneficiary?.length > 30
                         ? item.beneficiary.substring(0, 30) + "..."
                         : item.beneficiary}
                     </Typography>
@@ -2222,25 +1720,23 @@ const handleButtonGoToSummaryClick = () => {
                   </Typography>
                   <IconButton
                     sx={{ color: "#5EA3A3" }}
+                    disabled={disabled}
+                    aria-label={"Editar giro " + item.beneficiary}
                     onClick={() => handleEditDepositClick(item)}
                   >
                     <i className="far fa-pen-to-square" />
                   </IconButton>
                   <IconButton
                     sx={{ color: "#5EA3A3" }}
+                    aria-label={"Anular giro " + item.beneficiary}
+                    disabled={disabled}
                     onClick={() => handleOpen4(item)}
                   >
                     <i className="far fa-trash" />
                   </IconButton>
                 </Box>
               ))}
-              <Box
-                display="flex"
-                flexDirection="row"
-                justifyContent="space-between"
-                width="89%"
-                mt={3}
-              >
+              <Box display="flex" justifyContent="space-between" mt={2} gap={1}>
                 <InputTitles>Total Consignaciones</InputTitles>
                 <InputTitles sx={{ fontSize: "16px" }}>
                   <ValueFormat
@@ -2266,20 +1762,8 @@ const handleButtonGoToSummaryClick = () => {
               }}
             />
           </Box>
-          <Box
-            display="flex"
-            flexDirection="column"
-            mt={7}
-            mb={5}
-            border="1.4px solid #63595C"
-            borderRadius="4px"
-            p={2}
-          >
-            <Box
-              display="flex"
-              flexDirection="row"
-              justifyContent="space-between"
-            >
+          <Box mt={3} mb={3} p={2} border="1px solid #b8d2d2" borderRadius="8px">
+            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(3, minmax(0, 1fr))" }, gap: 2, "& > div": { width: "100%" }, "& > div > :last-child": { mt: 1, height: 42, display: "flex", alignItems: "center", boxSizing: "border-box", borderRadius: "8px", color: "#34494a" }, "& .MuiInputBase-root": { height: 42, width: "100%", fontSize: 16, borderRadius: "8px" } }}>
               <Box display="flex" flexDirection="column" width="32%">
                 <InputTitles>Total de descuentos</InputTitles>
                 <Typography
@@ -2327,6 +1811,7 @@ const handleButtonGoToSummaryClick = () => {
                   decimalScale={0}
                   allowNegative={true}
                   value={manualAdjustment}
+                  disabled={disabled}
                   onChangeMasked={(values) => {
                     handleManualAdjustment(values.floatValue);
                   }}
@@ -2405,6 +1890,7 @@ const handleButtonGoToSummaryClick = () => {
             id="observationsSummary"
             name="observationsSummary"
             value={observations}
+            disabled={disabled}
             onChange={handleObservations}
           />
         </Box>
@@ -2435,7 +1921,7 @@ const handleButtonGoToSummaryClick = () => {
             fontWeight="medium"
             color="#63595C"
           >
-            ¿Estás seguro que deseas eliminar este giro 
+            ¿Deseas anular el giro de {open4[1]?.beneficiary}
           </Typography>
 
           <Typography
@@ -2445,7 +1931,7 @@ const handleButtonGoToSummaryClick = () => {
             color="#63595C"
             mt={2}
           >
-            de los giros-emisor?
+            por <ValueFormat prefix="$ " value={open4[1]?.amount || 0} />?
           </Typography>
 
           <Box
@@ -2460,9 +1946,10 @@ const handleButtonGoToSummaryClick = () => {
               sx={{
                 ml: 2,
               }}
+              disabled={busy}
               onClick={() => handleDeleteDepositClick(open4[1])}
             >
-              Eliminar
+              Anular
             </RedButtonModal>
           </Box>
         </Box>
@@ -2492,7 +1979,7 @@ const handleButtonGoToSummaryClick = () => {
             color="#63595C"
             mt={2}
           >
-            este descuento?
+            anular el descuento {open5[1]?.description}?
           </Typography>
 
           <Box
@@ -2507,9 +1994,9 @@ const handleButtonGoToSummaryClick = () => {
               sx={{
                 ml: 2,
               }}
-              onClick={() => handleDeletePendingClick(open4[1])}
+              onClick={() => handleDeletePendingClick(open5[1])}
             >
-              Eliminar
+              Anular
             </RedButtonModal>
           </Box>
         </Box>

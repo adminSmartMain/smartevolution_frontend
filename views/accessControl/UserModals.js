@@ -1,3 +1,4 @@
+import { LoadingRows } from "@components/TableLoading";
 import { useEffect, useRef, useState } from "react";
 import {
   Alert,
@@ -473,16 +474,14 @@ export function UserProfileModal({ userId, onClose, notifyError }) {
               <Tab value="approved" label={`Aprobadas (${operations.counts.approved || 0})`} />
             </Tabs>
             <Box sx={{ overflowX: "auto", minHeight: 210 }}>
-              {operationsLoading ? <Box sx={{ p: 3 }}><Skeleton height={42} /><Skeleton height={42} /><Skeleton height={42} /></Box> : (
-                <Box component="table" sx={{ borderCollapse: "collapse", width: "100%", minWidth: 650, "& th, & td": { textAlign: "left", p: 1.5, borderBottom: "1px solid #eaedf1" }, "& th": { color: "text.secondary", fontSize: 12 } }}>
+              <Box component="table" sx={{ borderCollapse: "collapse", width: "100%", minWidth: 650, "& th, & td": { textAlign: "left", p: 1.5, borderBottom: "1px solid #eaedf1" }, "& th": { color: "text.secondary", fontSize: 12 } }}>
                   <thead><tr><th>ID</th><th>Fecha Op</th><th>Emisor</th><th>Valor Nominal</th><th>Estado</th></tr></thead>
-                  <tbody>
-                    {operations.results.length ? operations.results.map((operation) => (
+                  <tbody aria-busy={operationsLoading}>
+                    {operationsLoading ? <LoadingRows rows={4} fields={["", "", "", "", ""]} /> : operations.results.length ? operations.results.map((operation) => (
                       <tr key={operation.id}><td>{operation.operation_id}</td><td>{formatDate(operation.date)}</td><td>{operation.emitter}</td><td>{formatMoney(operation.nominal_value)}</td><td><Chip size="small" label={operation.status} /></td></tr>
                     )) : <tr><td colSpan={5}>No hay operaciones en este estado.</td></tr>}
                   </tbody>
                 </Box>
-              )}
             </Box>
             <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1, mt: 1 }}>
               <Typography variant="body2" color="text.secondary">Mostrando {start} a {end} de {operations.total} operaciones</Typography>

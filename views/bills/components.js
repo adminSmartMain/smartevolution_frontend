@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { ToastContainer } from "react-toastify";
-import Skeleton from "@mui/material/Skeleton";
 import { LinearProgress } from "@mui/material";
 import {
   Home as HomeIcon,
@@ -318,7 +317,6 @@ useToatsStatus(
 );
 
 
-
 // Cambia la función onChangeFilesExtractBill por esta:
 const onChangeFilesExtractBill = async (e) => {
   const files = e.target.files;
@@ -403,7 +401,6 @@ useEffect(() => {
   }, [dataSaveBills]);
 
 
-
   const onChangeFilesCreditNote = (e) => {
     const formData = new FormData();
     const files = Array.from(e.target.files);
@@ -477,7 +474,6 @@ useEffect(() => {
   }, [dataSaveBills]);
 
   //CustomToolbar
-
 
 
 const handleCellEditCommit = (params) => {
@@ -1344,9 +1340,6 @@ useEffect(() => {
     );
 
 
-
-
-
   }
 return (
   <>
@@ -1926,8 +1919,7 @@ return (
       </Box>
     </Box>
 
-    {loadingBillsProcess ? (
-      <Box
+    {loadingBillsProcess && (<Box
         sx={{
           width: "100%",
           mt: 4,
@@ -1942,7 +1934,7 @@ return (
       >
         <Box
           sx={{
-            position: "absolute",
+            position: "relative",
             top: "20px",
             left: "50%",
             transform: "translateX(-50%)",
@@ -1973,29 +1965,9 @@ return (
           />
         </Box>
 
-        <Box sx={{ mt: 3 }}>
-          <Skeleton
-            variant="rectangular"
-            height={45}
-            sx={{ mb: 2, borderRadius: "8px" }}
-          />
-
-          {Array.from({ length: 8 }).map((_, i) => (
-            <Skeleton
-              key={i}
-              variant="rectangular"
-              height={38}
-              sx={{
-                mb: 1.2,
-                borderRadius: "6px",
-                opacity: 0.85,
-              }}
-            />
-          ))}
         </Box>
-      </Box>
-    ) : (
-      <CustomDataGrid
+    )}
+      <CustomDataGrid loading={loadingBillsProcess}
         className="main-list-data-grid"
         onCellEditCommit={handleCellEditCommit}
         rows={bill}
@@ -2035,7 +2007,6 @@ return (
           ),
         }}
       />
-    )}
 
     <Modal
       open={showBillyModal}

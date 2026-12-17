@@ -1,3 +1,4 @@
+import { ListToolbar } from "@components/ListToolbar";
 import { useEffect } from "react";
 import { useState } from "react";
 import { ToastContainer } from "react-toastify";
@@ -7,7 +8,6 @@ import {
 } from "@mui/icons-material";
 import Link from "next/link";
 
-import { SearchOutlined } from "@mui/icons-material";
 import { Button, Fade, IconButton, Typography } from "@mui/material";
 import { Box } from "@mui/system";
 
@@ -19,7 +19,6 @@ import { useFetch } from "@hooks/useFetch";
 
 import BackButton from "@styles/buttons/BackButton";
 import CustomTooltip from "@styles/customTooltip";
-import BaseField from "@styles/fields/BaseField";
 import InputTitles from "@styles/inputTitles";
 import CustomDataGrid from "@styles/tables";
 
@@ -433,97 +432,23 @@ className="view-header"
     </Box>
        
   
-      <Box container={"true"} display="flex" flexDirection="column" mt={3}>
-        <InputTitles>Buscar operación</InputTitles>
-      </Box>
+      <ListToolbar
+        placeholder="Buscar por operación o inversionista"
+        filters={{ opId: "Operación", investor: "Inversionista" }}
+        filter={filter}
+        setFilter={setFilter}
+        value={query}
+        onChange={event => setQuery(event.target.value)}
+        onKeyDown={event => {
+          if (event.key === "Enter") {
+            fetch({ page: 1, ...(filter && { [filter]: query }) });
+            setPage(1);
+          }
+        }}
+      />
       <Box
         container
-        display="flex"
-        flexDirection="row"
-        mt={2}
-        alignItems="center"
-      >
-        <Button
-          variant="standard"
-          size="medium"
-          className="button-header-preop-title"
-          onClick={() => {
-            setFilter(filter === "opId" ? "" : "opId");
-          }}
-          sx={{
-            height: "2rem",
-            backgroundColor: "transparent",
-            border: "1.4px solid #5EA3A3",
-            borderRadius: "4px",
-            marginRight: "0.3rem",
-            ...(filter === "opId" && { borderWidth: 3 }),
-          }}
-        >
-          <Typography
-            letterSpacing={0}
-            fontSize="85%"
-            fontWeight="600"
-            color="#5EA3A3"
-            textTransform="none"
-          >
-            Operacion
-          </Typography>
-
-
-        </Button>
-
-        <Button
-          variant="standard"
-          size="medium"
-          className="button-header-preop-title"
-          onClick={() => {
-            setFilter(filter === "investor" ? "" : "investor");
-          }}
-          sx={{
-            height: "2rem",
-            backgroundColor: "transparent",
-            border: "1.4px solid #5EA3A3",
-            borderRadius: "4px",
-            marginRight: "0.3rem",
-            ...(filter === "investor" && { borderWidth: 2 }),
-          }}
-        >
-          <Typography
-            letterSpacing={0}
-            fontSize="85%"
-            fontWeight="600"
-            color="#5EA3A3"
-            textTransform="none"
-          >
-            Inversionista
-          </Typography>
-        </Button>
-
-
-
-        <BaseField
-          placeholder="Escriba su respuesta aquí"
-          value={query}
-          onChange={(evt) => {
-            setQuery(evt.target.value);
-          }}
-          onKeyPress={(event) => {
-            if (event.key === "Enter") {
-              fetch({
-                page: 1,
-                ...(Boolean(filter) && { [filter]: query }),
-              });
-              setPage(1);
-            }
-          }}
-          InputProps={{
-            endAdornment: <SearchOutlined sx={{ color: "#5EA3A3" }} />,
-          }}
-        />
-      </Box>
-      <Box
-        container
-        marginTop={4}
+        marginTop={2}
         display="flex"
         flexDirection="column"
         width="100%"
@@ -560,7 +485,7 @@ className="view-header"
                 alignItems="center"
               >
                 <Typography fontSize="0.8rem" fontWeight="600" color="#5EA3A3">
-                  {page * 15 - 14} - {page * 15} de {dataCount}{" "}
+                  {dataCount ? page * 15 - 14 : 0} - {Math.min(page * 15, dataCount || 0)} de {dataCount || 0}{" "}
                 </Typography>
                 <Box
                   container

@@ -23,8 +23,9 @@ export const GetDepositListByQuery = async (page) => {
   return res.data;
 };
 
-export const DeleteDepositById = async (id) => {
+export const DeleteDepositById = async (id, expectedUpdatedAt) => {
   const res = await Axios.delete(`${API_URL}/emitter-deposit/${id}`, {
+    data: { expectedUpdatedAt },
     headers: {
       authorization: "Bearer " + getAccessToken(),
     },

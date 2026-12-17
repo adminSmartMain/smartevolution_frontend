@@ -28,7 +28,7 @@ import {
   Typography,
   useMediaQuery,
 } from "@mui/material";
-import { DataGrid } from "@mui/x-data-grid";
+import { LoadingDataGrid as DataGrid } from "@components/TableLoading";
 import Autorenew from "@mui/icons-material/Autorenew";
 import BusinessOutlined from "@mui/icons-material/BusinessOutlined";
 import EditOutlined from "@mui/icons-material/EditOutlined";
@@ -263,10 +263,10 @@ export default function UsersModule() {
     },
   ];
 
-  if (!authReady || loading) return <Box sx={{ p: 7, textAlign: "center" }}><CircularProgress /></Box>;
+  if (!authReady || (loading && mobile)) return <Box sx={{ p: 7, textAlign: "center" }}><CircularProgress /></Box>;
 
   return (
-    <Box sx={{ bgcolor: "#fff", minHeight: "100%", pb: { xs: 11, md: 3 }, fontFamily: "Inter, Montserrat, sans-serif" }}>
+    <Box inert={loading ? "" : undefined} sx={{ bgcolor: "#fff", minHeight: "100%", pb: { xs: 11, md: 3 }, fontFamily: "Inter, Montserrat, sans-serif" }}>
       <ToastContainer position="top-right" autoClose={5000} />
       <PageHeader
         title={mobile ? "Usuarios y Cuentas" : "Usuarios y cuentas de clientes"}
@@ -339,7 +339,7 @@ export default function UsersModule() {
               </Box>
             ) : (
               <Box sx={{ height: 570, width: "100%" }}>
-                <DataGrid checkboxSelection disableSelectionOnClick rows={filteredUsers} columns={columns} pageSize={10} rowsPerPageOptions={[10, 25, 50]} selectionModel={selected} onSelectionModelChange={setSelected} sx={{ border: 0, "& .MuiDataGrid-columnHeaders": { bgcolor: "#f8fafb" }, "& .MuiDataGrid-cell:focus": { outline: "none" } }} />
+                <DataGrid loading={loading} checkboxSelection disableSelectionOnClick rows={filteredUsers} columns={columns} pageSize={10} rowsPerPageOptions={[10, 25, 50]} selectionModel={selected} onSelectionModelChange={setSelected} sx={{ border: 0, "& .MuiDataGrid-columnHeaders": { bgcolor: "#f8fafb" }, "& .MuiDataGrid-cell:focus": { outline: "none" } }} />
               </Box>
             )}
           </>

@@ -1,7 +1,7 @@
+import { ListToolbar, actionSx } from "@components/ListToolbar";
 import { useEffect, useState } from "react";
 import { ToastContainer } from "react-toastify";
 
-import { SearchOutlined } from "@mui/icons-material";
 import {
   Box,
   Button,
@@ -29,7 +29,6 @@ import BackButton from "@styles/buttons/BackButton";
 import RedButtonModal from "@styles/buttons/noButtonModal";
 import GreenButtonModal from "@styles/buttons/yesButtonModal";
 import CustomTooltip from "@styles/customTooltip";
-import BaseField from "@styles/fields/BaseField";
 import InputTitles from "@styles/inputTitles";
 import scrollSx from "@styles/scroll";
 import CustomDataGrid from "@styles/tables";
@@ -52,66 +51,6 @@ const sectionTitleContainerSx = {
   alignItems: "rigth",
 };
 
-import Skeleton from '@mui/material/Skeleton';
-
-const TableSkeleton = ({ rows = 15, columns = 9 }) => {
-  return (
-    <Box
-      sx={{
-        border: '1px solid #e0e0e0',
-        borderRadius: '4px',
-        overflow: 'hidden',
-      }}
-    >
-      {/* Header */}
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: `repeat(${columns}, 1fr)`,
-          backgroundColor: '#f5f5f5',
-          borderBottom: '2px solid #e0e0e0',
-          px: 2,
-          py: 1,
-        }}
-      >
-        {Array.from({ length: columns }).map((_, i) => (
-          <Skeleton
-            key={i}
-            variant="text"
-            height={40}
-            sx={{ mx: 1 }}
-          />
-        ))}
-      </Box>
-
-      {/* Rows */}
-      {Array.from({ length: rows }).map((_, rowIndex) => (
-        <Box
-          key={rowIndex}
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: `repeat(${columns}, 1fr)`,
-            px: 2,
-            py: 1,
-            borderBottom: '1px solid #f0f0f0',
-          }}
-        >
-          {Array.from({ length: columns }).map((_, colIndex) => (
-            <Skeleton
-              key={colIndex}
-              variant="rectangular"
-              height={55}
-              sx={{
-                mx: 1,
-                borderRadius: '4px',
-              }}
-            />
-          ))}
-        </Box>
-      ))}
-    </Box>
-  );
-};
 
 export const BrochureListComponent = () => {
   const [filter, setFilter] = useState("name");
@@ -1365,7 +1304,6 @@ export const BrochureListComponent = () => {
       </Modal>
 
 
-
       <Box sx={{ ...sectionTitleContainerSx }}>
 
 
@@ -1391,59 +1329,13 @@ export const BrochureListComponent = () => {
           - Consulta y gestión de Prospectos
         </Typography>
          </Box>
-           <Button
-          variant="standard"
-          color="primary"
-          size="large"
-           className="button-header-preop-title"
-          sx={{
-            height: "2.6rem",
-            backgroundColor: "transparent",
-            border: "1.4px solid #63595C",
-            borderRadius: "4px",
-          }}
-          onClick={() => {
-            //change text to Ver prospectos jurídicos o Ver prospectos naturales
 
-            brochureType === "naturalClient"
-              ? fetch("legalClient")
-              : fetch("naturalClient");
-
-            brochureType === "naturalClient"
-              ? setBrochureType("legalClient")
-              : setBrochureType("naturalClient");
-          }}
-        >
-          <Typography
-            letterSpacing={0}
-            fontSize="60%"
-            fontWeight="bold"
-            color="#63595C"
-          >
-            Ver prospectos{" "}
-            {brochureType == "legalClient" ? "naturales" : "jurídicos"}
-          </Typography>
-
-          <Typography
-            fontFamily="icomoon"
-            fontSize="1.1rem"
-            color="#63595C"
-            marginLeft="0.2rem"
-          >
-            &#xe923;
-          </Typography>
-        </Button>
       </Box>
-   
-      
-      <Box>
-        <BaseField
-          placeholder="Filtro por nombre"
-          value={query}
-          onChange={(evt) => {
-            setQuery(evt.target.value);
-          }}
-          onKeyPress={(event) => {
+      <ListToolbar
+        placeholder="Buscar por nombre"
+        value={query}
+        onChange={event => setQuery(event.target.value)}
+        onKeyDown={(event) => {
             if (event.key === "Enter") {
               fetch(brochureType, {
                 page: 1,
@@ -1454,18 +1346,25 @@ export const BrochureListComponent = () => {
               setPage(1);
             }
           }}
-          InputProps={{
-            endAdornment: <SearchOutlined sx={{ color: "#5EA3A3" }} />,
-          }}
-          sx={{ mt: 1 }}
-        />
-      </Box>
-        {loading ? (
-  <TableSkeleton rows={8} columns={15} />
-) : ( 
+      >
+        <Button variant="outlined" sx={actionSx} onClick={() => {
+            //change text to Ver prospectos jurídicos o Ver prospectos naturales
+
+            brochureType === "naturalClient"
+              ? fetch("legalClient")
+              : fetch("naturalClient");
+
+            brochureType === "naturalClient"
+              ? setBrochureType("legalClient")
+              : setBrochureType("naturalClient");
+          }}>
+          Ver prospectos {brochureType === "legalClient" ? "naturales" : "jurídicos"}
+        </Button>
+      </ListToolbar>
+
       <Box
         container
-        marginTop={4}
+        marginTop={2}
         display="flex"
         flexDirection="column"
         width="100%"
@@ -1501,7 +1400,7 @@ export const BrochureListComponent = () => {
                 alignItems="center"
               >
                 <Typography fontSize="0.8rem" fontWeight="600" color="#5EA3A3">
-                  {page * 15 - 14} - {page * 15} de {dataCount}{" "}
+                  {dataCount ? page * 15 - 14 : 0} - {Math.min(page * 15, dataCount || 0)} de {dataCount || 0}{" "}
                 </Typography>
                 <Box
                   container
@@ -1577,7 +1476,6 @@ export const BrochureListComponent = () => {
           pauseOnHover
         />
       </Box>
-         )}
       <TitleModal
         open={openClientResume}
         handleClose={handleCloseClientResume}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ToastContainer } from "react-toastify";
 
 import Head from "next/head";
@@ -21,6 +21,7 @@ import { object, string } from "yup";
 
 export default function RegisterDeposit() {
   const [option, setOption] = useState("");
+  const requestId = useRef(null);
   const [id, setId] = useState("");
   const router = useRouter();
 
@@ -66,10 +67,11 @@ export default function RegisterDeposit() {
       fetch2(Object.values(router.query)[0]).then((data) => {
         formik.setValues({
           id: data?.data?.id,
+          expectedUpdatedAt: data?.data?.updated_at,
+          beneficiary: data?.data?.beneficiary,
           date: data?.data?.date,
           amount: data?.data?.amount,
           client: data?.data?.client.id,
-          account: data?.data?.account,
           bank: data?.data?.bank,
           accountNumber: data?.data?.accountNumber,
           accountType: data?.data?.accountType,
@@ -84,6 +86,7 @@ export default function RegisterDeposit() {
   }, [option]);
 
   const validationSchema = object({
+    operation: string().nullable().required("Selecciona una operación"),
     client: string("Selecciona el emisor")
       .nullable(true)
       .required("El emisor es requerido"),
@@ -132,11 +135,13 @@ export default function RegisterDeposit() {
   const formik = useFormik({
     initialValues: initialValues,
     validationSchema: validationSchema,
-    onSubmit: (values) => {
+    onSubmit: async (values) => {
+      if (loading || loading3 || data || data3) return;
       if (option === "register") {
-        fetch(values);
-      } else {
-        fetch3(values);
+        if (!requestId.current) requestId.current = crypto.randomUUID();
+        await fetch({ ...values, requestId: requestId.current });
+      } else if (option === "modify" && values.id) {
+        await fetch3(values);
       }
     },
   });
@@ -210,13 +215,6 @@ export default function RegisterDeposit() {
           bank: "",
         });
         Toast("Cliente sin cuenta en el perfil de riesgo", "error");
-      }
-    } else {
-      if (data4) {
-        formik.setValues({
-          ...formik.values,
-          beneficiary: data4?.data?.client,
-        });
       }
     }
   }, [data4, loading4, error4]);

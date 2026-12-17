@@ -1,5 +1,6 @@
+import FinancialTableLoading from "../FinancialTableLoading";
 import React, { useMemo } from "react";
-import { Box, Typography, Divider, Skeleton } from "@mui/material";
+import { Box, Typography, Divider } from "@mui/material";
 
 import scrollSx from "@styles/scroll";
 import { groups } from "@views/financialProfile/newFinancialStatement/libs/groups";
@@ -165,14 +166,7 @@ export const StateResultsComponent = ({ financialProfileData, loading = false })
     return Array.isArray(rows) ? rows : [];
   }, [financialProfileData]);
 
-  if (loading) {
-    return (
-      <Box sx={{ p: 2 }}>
-        <Skeleton height={36} width="30%" />
-        <Skeleton variant="rounded" height={340} />
-      </Box>
-    );
-  }
+  if (loading) return <FinancialTableLoading periods={profiles.length} rows={10} />;
 
   return (
     <Box

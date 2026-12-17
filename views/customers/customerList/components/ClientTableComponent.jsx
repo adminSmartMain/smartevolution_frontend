@@ -18,7 +18,7 @@ export const ClientTableComponent = ({
   return (
     <Box width="100%" minWidth={0} mt={{ xs: 1.25, md: 1.5 }}>
       {isMobile ? (
-        <ClientTableMobile rows={rows} />
+        <ClientTableMobile loading={loading} rows={rows} />
       ) : (
         <ClientTableDesktop
           rows={rows}
