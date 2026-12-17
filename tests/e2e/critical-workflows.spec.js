@@ -64,7 +64,8 @@ test("preoperación: la ruta autorizada carga el formulario de operación", asyn
 
   await expect(page.locator("h4.legacy-page-title")).toHaveText("Registrar Operación");
   await expect(page.getByTestId("numero-operacion")).toBeVisible();
-  await page.getByTestId("invoice-fields").screenshot({ path: info.outputPath("invoice.png"), timeout: 8000 });
+  await expect(page.getByTestId("campo-gastoMantenimiento").first()).toBeVisible();
+  await page.screenshot({ path: info.outputPath("invoice.png"), fullPage: true });
 });
 
 async function openSummary(page) {
