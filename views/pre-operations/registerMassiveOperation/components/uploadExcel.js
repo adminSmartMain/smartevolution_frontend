@@ -17,14 +17,13 @@ import {
 } from "@mui/material";
 
 import { useRouter } from "next/router";
-import Skeleton from "@mui/material/Skeleton";
 import InsertDriveFileOutlinedIcon from "@mui/icons-material/InsertDriveFileOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import AutorenewIcon from "@mui/icons-material/Autorenew";
 import CloseIcon from "@mui/icons-material/Close";
-import { DataGrid } from "@mui/x-data-grid";
+import { LoadingDataGrid as DataGrid } from "@components/TableLoading";
 import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
 
@@ -1697,8 +1696,8 @@ return (
     borderTop: "none",
   },
 }}
-              slots={{
-                noRowsOverlay: () =>
+              components={{
+                NoRowsOverlay: () =>
                   showEmptyPreview ? (
                     <Box
                       sx={{
@@ -1718,27 +1717,7 @@ return (
                         Al seleccionar un archivo, los datos se han previsualizado aquí.
                       </Typography>
                     </Box>
-                  ) : null,
-                loadingOverlay: () => (
-                  <Box sx={{ p: 2, width: "100%" }}>
-                    {Array.from({ length: 14 }).map((_, rowIndex) => (
-                      <Box
-                        key={rowIndex}
-                        sx={{
-                          display: "grid",
-                         gridTemplateColumns:
-  "1fr 1.4fr 0.6fr 0.6fr 0.8fr 0.8fr 0.9fr 0.7fr 0.8fr 0.8fr",
-                          gap: 1,
-                          mb: 1,
-                        }}
-                      >
-                        {Array.from({ length: 10 }).map((__, colIndex) => (
-                          <Skeleton key={colIndex} variant="rounded" height={16} />
-                        ))}
-                      </Box>
-                    ))}
-                  </Box>
-                ),
+                  ) : null
               }}
             />
           </Box>

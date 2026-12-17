@@ -1,3 +1,4 @@
+import FinancialTableLoading from "../FinancialTableLoading";
 import React, { useMemo, useState } from "react";
 import {
   Box,
@@ -6,7 +7,6 @@ import {
   DialogContent,
   Divider,
   IconButton,
-  Skeleton,
   Typography,
 } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
@@ -265,14 +265,7 @@ export const FinancialSituationComponent = ({ data1, loading = false }) => {
     return Array.isArray(rows) ? rows : [];
   }, [data1]);
 
-  if (loading) {
-    return (
-      <Box sx={{ p: 2 }}>
-        <Skeleton height={30} width="30%" />
-        <Skeleton variant="rounded" height={420} />
-      </Box>
-    );
-  }
+  if (loading) return <FinancialTableLoading periods={profiles.length} rows={12} />;
 
   return (
     <>

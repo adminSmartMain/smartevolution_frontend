@@ -11,7 +11,7 @@ import {
   DialogActions,
   Tooltip,
 } from "@mui/material";
-import { DataGrid } from "@mui/x-data-grid";
+import { LoadingDataGrid as DataGrid } from "@components/TableLoading";
 import InsertDriveFileOutlinedIcon from "@mui/icons-material/InsertDriveFileOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
@@ -1223,8 +1223,8 @@ export const ReceiptUploadExcelStep = ({
                   borderTop: "none",
                 },
               }}
-              slots={{
-                noRowsOverlay: () =>
+              components={{
+                NoRowsOverlay: () =>
                   showEmptyPreview ? (
                     <Box
                       sx={{

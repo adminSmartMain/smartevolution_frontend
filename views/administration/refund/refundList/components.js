@@ -1,8 +1,8 @@
+import { ListToolbar } from "@components/ListToolbar";
 import { useEffect, useState } from "react";
 
 import Link from "next/link";
 
-import { SearchOutlined } from "@mui/icons-material";
 import { Button, Fade, IconButton, Typography,CircularProgress, } from "@mui/material";
 import { Box } from "@mui/system";
 
@@ -22,73 +22,14 @@ import BackButton from "@styles/buttons/BackButton";
 import RedButtonModal from "@styles/buttons/noButtonModal";
 import GreenButtonModal from "@styles/buttons/yesButtonModal";
 import CustomTooltip from "@styles/customTooltip";
-import BaseField from "@styles/fields/BaseField";
 import InputTitles from "@styles/inputTitles";
 import scrollSx from "@styles/scroll";
 import CustomDataGrid from "@styles/tables";
 
 import { DeleteRefund, GetRefund, GetRefundReceiptPDF } from "./queries";
-import Skeleton from '@mui/material/Skeleton';
 import { Breadcrumbs} from "@mui/material";
 import NavigateNextIcon from "@mui/icons-material/NavigateNext";
-const TableSkeleton = ({ rows = 15, columns = 9 }) => {
-  return (
-    <Box
-      sx={{
-        border: '1px solid #e0e0e0',
-        borderRadius: '4px',
-        overflow: 'hidden',
-      }}
-    >
-      {/* Header */}
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: `repeat(${columns}, 1fr)`,
-          backgroundColor: '#f5f5f5',
-          borderBottom: '2px solid #e0e0e0',
-          px: 2,
-          py: 1,
-        }}
-      >
-        {Array.from({ length: columns }).map((_, i) => (
-          <Skeleton
-            key={i}
-            variant="text"
-            height={40}
-            sx={{ mx: 1 }}
-          />
-        ))}
-      </Box>
 
-      {/* Rows */}
-      {Array.from({ length: rows }).map((_, rowIndex) => (
-        <Box
-          key={rowIndex}
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: `repeat(${columns}, 1fr)`,
-            px: 2,
-            py: 1,
-            borderBottom: '1px solid #f0f0f0',
-          }}
-        >
-          {Array.from({ length: columns }).map((_, colIndex) => (
-            <Skeleton
-              key={colIndex}
-              variant="rectangular"
-              height={55}
-              sx={{
-                mx: 1,
-                borderRadius: '4px',
-              }}
-            />
-          ))}
-        </Box>
-      ))}
-    </Box>
-  );
-};
 
 export const RefundListC = () => {
   const [filter, setFilter] = useState("");
@@ -553,135 +494,13 @@ Administración
       </Breadcrumbs>
 
         </Typography>
-        <Link href="/administration/refund?register" underline="none">
-          <Button
-            variant="standard"
-            color="primary"
-            size="large"
-            className="button-header-preop-title"
-            sx={{
-              height: "2.6rem",
-              backgroundColor: "transparent",
-              border: "1.4px solid #63595C",
-              borderRadius: "4px",
-            }}
-          >
-            <Typography
-              letterSpacing={0}
-              fontSize="60%"
-              fontWeight="bold"
-              color="#63595C"
-            >
-              Registrar nuevo Reintegro
-            </Typography>
 
-            <Typography
-              fontFamily="icomoon"
-              fontSize="1.2rem"
-              color="#63595C"
-              marginLeft="0.1rem"
-            >
-              &#xe927;
-            </Typography>
-          </Button>
-        </Link>
       </Box>
-      <Box container display="flex" flexDirection="column" mt={3}>
-     
-        <Box
-          container
-          display="flex"
-          flexDirection="row"
-          mt={2}
-          alignItems="center"
-        >
-          <Button
-            variant="standard"
-            size="medium"
-            className="button-header-preop-title"
-            onClick={() => {
-              setFilter(filter === "client" ? "" : "client");
-            }}
-            sx={{
-              height: "2rem",
-              backgroundColor: "transparent",
-              border: "1.4px solid #5EA3A3",
-              borderRadius: "4px",
-              marginRight: "0.3rem",
-              ...(filter === "client" && { borderWidth: 2 }),
-            }}
-          >
-            <Typography
-              letterSpacing={0}
-              fontSize="85%"
-              fontWeight="600"
-              color="#5EA3A3"
-              textTransform="none"
-            >
-              Inversionista
-            </Typography>
-          </Button>
-          <Button
-            variant="standard"
-            size="medium"
-            className="button-header-preop-title"
-            onClick={() => {
-              setFilter(filter === "id" ? "" : "id");
-            }}
-            sx={{
-              height: "2rem",
-              backgroundColor: "transparent",
-              border: "1.4px solid #5EA3A3",
-              borderRadius: "4px",
-              marginRight: "0.3rem",
-              ...(filter === "id" && { borderWidth: 2 }),
-            }}
-          >
-            <Typography
-              letterSpacing={0}
-              fontSize="85%"
-              fontWeight="600"
-              color="#5EA3A3"
-              textTransform="none"
-            >
-              Nº ID
-            </Typography>
-          </Button>
-
-          <Button
-            variant="standard"
-            size="medium"
-            className="button-header-preop-title"
-            onClick={() => {
-              setFilter(filter === "date" ? "" : "date");
-            }}
-            sx={{
-              height: "2rem",
-              backgroundColor: "transparent",
-              border: "1.4px solid #5EA3A3",
-              borderRadius: "4px",
-              marginRight: "0.3rem",
-              ...(filter === "date" && { borderWidth: 2 }),
-            }}
-          >
-            <Typography
-              letterSpacing={0}
-              fontSize="85%"
-              fontWeight="600"
-              color="#5EA3A3"
-              textTransform="none"
-            >
-              Fecha
-            </Typography>
-          </Button>
-
-          <BaseField
-            placeholder="Escriba su respuesta aquí"
-            value={query}
-            onChange={(evt) => {
-              setQuery(evt.target.value);
-            }}
-            onKeyPress={(event) => {
+      <ListToolbar
+        placeholder="Buscar por inversionista, nº id, fecha"
+        value={query}
+        onChange={event => setQuery(event.target.value)}
+        onKeyDown={(event) => {
               if (event.key === "Enter") {
                 fetch({
                   page: 1,
@@ -692,19 +511,16 @@ Administración
                 setPage(1);
               }
             }}
-            InputProps={{
-              endAdornment: <SearchOutlined sx={{ color: "#5EA3A3" }} />,
-            }}
-          />
-        </Box>
-      </Box>
+        filters={{"client":"Inversionista","id":"Nº ID","date":"Fecha"}}
+        filter={filter}
+        setFilter={setFilter}
+        href="/administration/refund?register"
+        primary="Registrar nuevo reintegro"
+      />
 
-         {loading ? (
-  <TableSkeleton rows={8} columns={columns.length} />
-) : (
       <Box
         container
-        marginTop={4}
+        marginTop={2}
         display="flex"
         flexDirection="column"
         width="100%"
@@ -754,7 +570,7 @@ Administración
                 alignItems="center"
               >
                 <Typography fontSize="0.8rem" fontWeight="600" color="#5EA3A3">
-                  {page * 15 - 14} - {page * 15} de {dataCount}{" "}
+                  {dataCount ? page * 15 - 14 : 0} - {Math.min(page * 15, dataCount || 0)} de {dataCount || 0}{" "}
                 </Typography>
                 <Box
                   container
@@ -818,7 +634,6 @@ Administración
           loading={loading}
         />
       </Box>
-      )}   
       <TitleModal
         open={open}
         handleClose={handleClose}

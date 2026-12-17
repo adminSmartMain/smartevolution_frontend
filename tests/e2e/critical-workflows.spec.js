@@ -58,12 +58,13 @@ test("factura: la ruta autorizada carga el formulario y separa adjuntos de la ex
   await expect(page.locator('input[type="file"]').last()).toHaveAttribute("accept", ".pdf,.jpg,.jpeg,.png");
 });
 
-test("preoperación: la ruta autorizada carga el formulario de operación", async ({ page }) => {
+test("preoperación: la ruta autorizada carga el formulario de operación", async ({ page }, info) => {
   await prepareAuthorizedPage(page, ["preoperations.create"]);
   await page.goto("/pre-operations/manage");
 
   await expect(page.locator("h4.legacy-page-title")).toHaveText("Registrar Operación");
   await expect(page.getByTestId("numero-operacion")).toBeVisible();
+  await page.getByTestId("invoice-fields").screenshot({ path: info.outputPath("invoice.png"), timeout: 8000 });
 });
 
 async function openSummary(page) {
@@ -121,4 +122,109 @@ test("resumen: no anuncia éxito ni cierra el giro si la red falla", async ({ pa
   await expect(page.getByText(/No se pudo confirmar el giro/).first()).toBeVisible();
   await expect(page.getByText("Modificar giro-emisor")).toBeVisible();
   await expect(page.getByText("Giro guardado")).toHaveCount(0);
+});
+
+test("resumen: la tabla mantiene sus columnas y acciones durante la carga", async ({ page }, testInfo) => {
+  await prepareAuthorizedPage(page, ["negotiations.view", "negotiations.create"]);
+  let release;
+  const waiting = new Promise(resolve => { release = resolve; });
+  await page.route("**/api/report/negotiationSummary**", async route => {
+    await waiting;
+    await route.fulfill({ json: { count: 0, results: [] } });
+  });
+  await page.goto("/administration/negotiation-summary/summaryList");
+  const toolbar = page.getByRole("search");
+  const loading = page.getByRole("status", { name: "Cargando tabla" });
+  await expect(loading).toBeVisible({ timeout: 15000 });
+  await expect(toolbar.getByRole("link", { name: "Nuevo resumen" })).toHaveAttribute("href", "/administration/negotiation-summary?register");
+  const headers = page.locator(".MuiDataGrid-columnHeader");
+  const widths = await headers.evaluateAll(items => items.map(item => item.offsetWidth));
+  expect(widths.length).toBeGreaterThan(2);
+  expect(await loading.locator("> div:first-child > div").evaluateAll(items =>
+    items.map(item => item.offsetWidth)
+  ).then(all => all.slice(0, widths.length))).toEqual(widths);
+  await page.screenshot({ path: testInfo.outputPath("desktop.png") });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(toolbar.getByRole("textbox")).toBeVisible();
+  await expect.poll(() => toolbar.evaluate(el => el.getBoundingClientRect().right)).toBeLessThanOrEqual(390);
+  await page.screenshot({ path: testInfo.outputPath("mobile.png") });
+  release();
+  await expect(loading).toHaveCount(0);
+  await expect(page.getByText(/No hay resúmenes/)).toBeVisible();
+  const picker = toolbar.getByRole("button", { name: /Seleccionar rango|\d{2}\/\d{2}\/\d{4}/ });
+  await picker.click();
+  const filtered = page.waitForRequest(req => req.url().includes("negotiationSummary?") && req.url().includes("startDate="));
+  await page.getByRole("button", { name: "Aplicar" }).click();
+  expect(new URL((await filtered).url()).searchParams.get("endDate")).toBeTruthy();
+  await expect(page).toHaveURL(/startDate=/);
+  await picker.click();
+  await page.getByRole("button", { name: "Limpiar", exact: true }).click();
+  await expect(page).not.toHaveURL(/startDate=/);
+});
+
+for (const [path, permission] of [
+  ["/administration/deposit-emitter/depositList", "deposits.view"],
+  ["/administration/deposit-investor/depositList", "deposits.view"],
+  ["/administration/refund/refundList", "refunds.view"],
+  ["/brokers/brokerList", "brokers.view"],
+  ["/brochures", "prospects.view"],
+  ["/customers/accountList", "client_accounts.view"],
+  ["/operations/notifications", "operations.view"],
+  ["/operations/electronicSignature", "operations.view"],
+]) {
+  test("listado adaptable " + path, async ({ page }) => {
+    await prepareAuthorizedPage(page, [permission]);
+    await page.goto(path);
+    const toolbar = page.getByRole("search");
+    await expect(toolbar.getByRole("textbox")).toBeVisible({ timeout: 12000 });
+    await expect(page.locator(".MuiDataGrid-columnHeaders").first()).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(() => toolbar.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await expect(page.getByRole("status", { name: "Cargando tabla" })).toHaveCount(0);
+  });
+}
+
+test("resumen: campos alineados en los pasos del giro y totales", async ({ page }, info) => {
+  await page.setViewportSize({ width: 1260, height: 650 });
+  await openSummary(page);
+  await page.screenshot({ path: info.outputPath("summary.png"), fullPage: true });
+  await page.getByRole("button", { name: "Editar giro Beneficiario" }).click();
+  const modal = page.locator(".MuiModal-root:visible").last();
+  for (let i = 0; i < 3; i++) {
+    await expect(modal.getByRole("button", { name: /Siguiente|Modificar/i })).toBeVisible();
+    await modal.screenshot({ path: info.outputPath("step" + i + ".png") });
+    const bounds = await modal.locator(".MuiTextField-root:visible").evaluateAll(fields =>
+      fields.map(el => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }));
+    expect(bounds.length).toBeGreaterThanOrEqual(2);
+    expect(Math.abs(bounds[0][1] - bounds[1][1])).toBeLessThan(2);
+    expect(bounds[0][0] + bounds[0][2] + 10).toBeLessThan(bounds[1][0]);
+    expect(await modal.locator("form").evaluate(form => form.scrollWidth <= form.clientWidth)).toBe(true);
+    if (i < 2) await modal.getByRole("button", { name: "Siguiente" }).click();
+  }
+});
+
+test("corredores: identificación y ubicación se alinean en dos columnas", async ({ page }, info) => {
+  await prepareAuthorizedPage(page, ["brokers.create"]);
+  await page.goto("/brokers?register");
+  await expect(page.locator("#document_number")).toBeVisible();
+  await page.screenshot({ path: info.outputPath("broker.png"), fullPage: true });
+  const fields = page.locator("form .MuiTextField-root");
+  for (const index of [0, 2, 4, 6]) {
+    const a = await fields.nth(index).boundingBox();
+    const b = await fields.nth(index + 1).boundingBox();
+    expect(a.x + a.width + 10).toBeLessThan(b.x);
+    expect(Math.abs(a.y - b.y)).toBeLessThan(2);
+  }
+});
+
+test("operaciones: el rango de fechas cabe en el botón", async ({ page }, info) => {
+  await prepareAuthorizedPage(page, ["operations.view"]);
+  await page.goto("/operations");
+  const bar = page.getByRole("search");
+  await expect(bar).toBeVisible();
+  expect((await bar.boundingBox()).height).toBeLessThan(50);
+  await bar.screenshot({ path: info.outputPath("ops.png") });
+  const dates = bar.locator(".date-picker button, button:has(svg[data-testid=CalendarTodayIcon])").first();
+  await expect(dates).toBeVisible();
+  expect(await dates.evaluate(el => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth)).toBe(true);
 });

@@ -1,9 +1,9 @@
 import { styled } from "@mui/material/styles";
-import { DataGrid } from "@mui/x-data-grid";
+import { LoadingDataGrid } from "@components/TableLoading";
 
 import scrollSx from "@styles/scroll";
 
-const CustomDataGrid = styled(DataGrid)({
+const CustomDataGrid = styled(LoadingDataGrid)({
   border: "none",
 
   "&.main-list-data-grid": {

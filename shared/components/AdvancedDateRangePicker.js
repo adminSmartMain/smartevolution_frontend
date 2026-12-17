@@ -132,9 +132,10 @@ function AdvancedDateRangePicker({ onApply,onClean }) {
         fullWidth
         sx={{
           textTransform: "none",
-          height: 40,
+          height: 42,
+          whiteSpace: "nowrap",
           width: "100%",
-          minWidth: 0,
+          minWidth: "max-content",
           borderRadius: "8px",
           borderColor: "var(--primary-color)",
           color: "var(--primary-color)",
@@ -222,10 +223,11 @@ function AdvancedDateRangePicker({ onApply,onClean }) {
           <Box sx={{ display: "flex", justifyContent: "space-between", marginTop: 2 }}>
             <Button
               variant="text"
-              onClick={() => onClean({ 
-                startDate: "", 
-                endDate: "" 
-              })}
+              onClick={() => {
+                handleClear();
+                handleClose();
+                onClean({ startDate: "", endDate: "" });
+              }}
               sx={{
                 textTransform: "none",
                 color: "#488b8f",
@@ -237,12 +239,15 @@ function AdvancedDateRangePicker({ onApply,onClean }) {
               Limpiar
             </Button>
             
-  <StyledApplyButton onClick={() => onApply({ 
-    startDate: startDate, 
-    endDate: endDate 
-  })}>
-    Aplicar
-  </StyledApplyButton>
+            <StyledApplyButton
+              disabled={Boolean(error) || !startDate || !endDate || startDate > endDate}
+              onClick={() => {
+                handleClose();
+                onApply({ startDate, endDate });
+              }}
+            >
+              Aplicar
+            </StyledApplyButton>
           </Box>
         </Box>
       </Popover>

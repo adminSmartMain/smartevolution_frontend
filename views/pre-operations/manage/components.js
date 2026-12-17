@@ -1023,13 +1023,20 @@ const renderPreviewContent = () => {
                                   </AccordionSummary>
                                   <AccordionDetails>
                                     <Grid container item xs={12} spacing={2} sx={{ display: 'flex', alignItems: 'stretch' }}>
-                                      <Grid container item xs={12} spacing={2}>
-                                        <Grid container spacing={2} sx={{ margin: 0, width: '100%' }}>
-                                          <Grid xs={12} md={2} item>
+                                      <Grid item xs={12} data-testid="invoice-fields" sx={{
+                                        display: "grid", gap: 2, alignItems: "start",
+                                        gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 235px), 1fr))",
+                                        "& > .MuiGrid-item": { minWidth: 0, maxWidth: "100%" },
+                                        "& .MuiFormHelperText-root": { mx: 0.5, lineHeight: 1.4 },
+                                        "& .MuiInputLabel-root": { fontSize: 14 },
+                                        "& .MuiInputBase-root": { fontSize: 14 },
+                                      }}>
+                                        <>
+                                          <Grid item xs={12}>
                                             {(orchestDisabled.find(item => item.indice === index)?.status) ? (
                                               <>
                                               
-                                              <Grid item xs={12} md={6}>
+                                              <Grid item xs={12}>
                                                 <BillManualSelector
                                                   values={values}
                                                   setFieldValue={setFieldValue}
@@ -1044,7 +1051,7 @@ const renderPreviewContent = () => {
                                                   debouncedCheckBill={debouncedCheckBill}
                                                 />
                                               </Grid>
-                                              <Grid item xs={12} md={6}>
+                                              <Grid item xs={12}>
                                                 <TypeBillSelector 
                                                   errors={errors}
                                                   setFieldTouched={setFieldTouched}
@@ -1156,7 +1163,7 @@ const renderPreviewContent = () => {
                                           </Grid> */}
                                         
                                           {/* Fracción */}
-                                          <Grid item xs={4} sm={2} md={1}>
+                                          <Grid item xs={12}>
                                             <TextField
                                               id="Fraction-name" // Para CSS/JS si es necesario
                                               data-testid="campo-fraccion"
@@ -1193,7 +1200,7 @@ const renderPreviewContent = () => {
                                             />
                                           </Grid>
                                           {/* Saldo Disponible de la factura */}
-                                          <Grid item xs={8} sm={4} md={2}>
+                                          <Grid item xs={12}>
 
                                             <SaldoDisponibleSelector
                                             values={values}
@@ -1206,7 +1213,7 @@ const renderPreviewContent = () => {
                                             />
                                           </Grid>
                                           {/* Fecha Probable*/}
-                                          <Grid item xs={12} sm={6} md={2}>
+                                          <Grid item xs={12}>
                                             <ProbableDateSelector
                                             factura={factura}
                                             touched={ touched}
@@ -1227,7 +1234,7 @@ const renderPreviewContent = () => {
                                                 /> */}
                                           {/* </Grid> */}
                                           {/* Nombre de Inversionista */}
-                                          <Grid item xs={12} sm={6} md={5}>
+                                          <Grid item xs={12}>
                                             <InvestorSelector
                                               errors={errors}
                                               touched={touched}
@@ -1262,10 +1269,10 @@ const renderPreviewContent = () => {
                                         )}
  */}
                                           </Grid>
-                                        </Grid>
-                                        <Grid container spacing={2} sx={{ margin: 0, width: '100%' }}>
+                                        </>
+                                        <>
                                           {/* Campo de monto disponible */}
-                                          <Grid item xs={12} sm={6} md={3}>
+                                          <Grid item xs={12}>
                                             <CuentaInversionistaSelector
                                               index={index}
                                               factura={factura}
@@ -1278,7 +1285,7 @@ const renderPreviewContent = () => {
                                             />
                                           </Grid>
                                           {/*Monto disponible en cuenta inversionista */}
-                                          <Grid item xs={12} sm={6} md={3}>
+                                          <Grid item xs={12}>
                                             <TextField
                                               id="investorBalancename" // Para CSS/JS si es necesario
                                               data-testid="campo-investorBalance"
@@ -1292,7 +1299,7 @@ const renderPreviewContent = () => {
                                             />
                                           </Grid>
                                           {/* Valor Futuro */}
-                                          <Grid item xs={12} sm={6} md={3} >
+                                          <Grid item xs={12}>
                                             <Box sx={{ position: 'relative' }}>
                                               <ValorFuturoSelector
                                                factura={factura}
@@ -1344,7 +1351,7 @@ const renderPreviewContent = () => {
 
                                           </Grid>
                                           {/* Campo de porcentaje de descuento */}
-                                          <Grid item xs={6} sm={3} md={1.5} >
+                                          <Grid item xs={12}>
                                             <Box sx={{ position: 'relative' }}>
                                             <PorcentajeDescuentoSelector
                                             values={values}
@@ -1359,7 +1366,7 @@ const renderPreviewContent = () => {
                                             </Box>
                                           </Grid>
                                           {/*Tasa Descuento */}
-                                          <Grid item xs={6} sm={3} md={1.5}>
+                                          <Grid item xs={12}>
                                             <TasaDescuentoSelector
                                             values={values}
                                             setFieldValue = {setFieldValue}
@@ -1371,9 +1378,9 @@ const renderPreviewContent = () => {
                                             parseFloat  = {parseFloat}
                                             />
                                           </Grid>
-                                        </Grid>
+                                        </>
                                         {/* Campo de valor nominal */}
-                                        <Grid item xs={12} sm={6} md={3}>
+                                        <Grid item xs={12}>
                                           <ValorNominalSelector
                                             factura={factura}
                                             index={index}
@@ -1386,7 +1393,7 @@ const renderPreviewContent = () => {
                                             calcularPorcentajeDescuento={calcularPorcentajeDescuento}
                                           />
                                         </Grid>
-                                        <Grid item xs={6} sm={3} md={1.5}>
+                                        <Grid item xs={12}>
                                           <TasaInversionistaSelector
                                             values={values}
                                             setFieldValue = {setFieldValue}
@@ -1399,7 +1406,7 @@ const renderPreviewContent = () => {
                                             />
                                           
                                         </Grid>
-                                     <Grid item xs={6} sm={3} md={2}>
+                                     <Grid item xs={12}>
                                        <EndDateSelector
                                        
                                        setFieldValue={setFieldValue}
@@ -1416,7 +1423,7 @@ const renderPreviewContent = () => {
                                      </Grid>
                                       
                                           
-                                        <Grid item xs={6} sm={3} md={2}>
+                                        <Grid item xs={12}>
                                           <TextField
                                             id="operationDays" // Para CSS/JS si es necesario
                                             data-testid="campo-DIas operacion"
@@ -1444,7 +1451,7 @@ const renderPreviewContent = () => {
                                           />
                                         </Grid>
                                         {/* Campo Utilidad Inversión*/}
-                                        <Grid item xs={12} sm={6} md={3.5}>
+                                        <Grid item xs={12}>
                                           <TextField
                                             id="InvestorProfitname" // Para CSS/JS si es necesario
                                             data-testid="campo-InvestorProfit"
@@ -1460,7 +1467,7 @@ const renderPreviewContent = () => {
                                           />
                                         </Grid>
                                         {/* Valor Presente Inversión*/}
-                                        <Grid item xs={12} md={4}>
+                                        <Grid item xs={12}>
                                           <TextField
                                             id="presentValueInvestorname" // Para CSS/JS si es necesario
                                             data-testid="campo-presentValueInvestor"
@@ -1474,7 +1481,7 @@ const renderPreviewContent = () => {
                                           />
                                         </Grid>
                                         {/* Valor Presente SF*/}
-                                        <Grid item xs={12} md={4}>
+                                        <Grid item xs={12}>
                                           <TextField
                                             id="presentValueSFname" // Para CSS/JS si es necesario
                                             data-testid="campo-presentValueSF"
@@ -1488,7 +1495,7 @@ const renderPreviewContent = () => {
                                           />
                                         </Grid>
                                         {/* Comisión SF*/}
-                                        <Grid item xs={12} md={4}>
+                                        <Grid item xs={12}>
                                           <TextField
                                             id="comisionSFname" // Para CSS/JS si es necesario
                                             data-testid="campo-comisionSF"
@@ -1505,7 +1512,7 @@ const renderPreviewContent = () => {
 
                                     
                                         {/*Selector de Corredor Inversionista */}
-                                        <Grid item xs={12} md={6}>
+                                        <Grid item xs={12}>
                                           <TextField
                                             id="investorBrokername" // Para CSS/JS si es necesario
                                             data-testid="campo-investorBroker"
@@ -1523,7 +1530,7 @@ const renderPreviewContent = () => {
                                           />
                                         </Grid>
                                         {/* Gasto de Mantenimiento */}
-                                          <Grid item xs={12} md={6}>
+                                          <Grid item xs={12}>
                                           <GastoMantenimiento
                                             factura={factura}
                                             setFieldValue={setFieldValue}
@@ -1534,7 +1541,7 @@ const renderPreviewContent = () => {
                                             values={values}
                                           />
                                         </Grid>
-                                      <Grid item xs={12} md={6}>
+                                      <Grid item sx={{ gridColumn: "1 / -1" }}>
                                  
                                     {orchestDisabled.find(item => item.indice === index)?.status && (
                                       <>

@@ -1,3 +1,5 @@
+import { dialogSx, formRowSx } from "@components/FormLayout";
+import { actionSx, fieldSx } from "@components/ListToolbar";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -61,6 +63,18 @@ import dayjs from "dayjs";
 import moment from "moment/moment";
 
 const steps = ["Primer paso", "Segundo paso", "Tercer paso"];
+
+const detailRowSx = (deposit, header) => ({
+  display: "grid", alignItems: "center", columnGap: 1,
+  minWidth: deposit ? 740 : 520,
+  gridTemplateColumns: deposit
+    ? "minmax(0, 1fr) minmax(0, 1fr) 120px minmax(150px, 20%) 40px 40px"
+    : "minmax(0, 1fr) 120px minmax(150px, 20%) 40px 40px",
+  py: 1, px: 1, bgcolor: header ? "#f5f8f8" : "transparent",
+  borderBottom: "1px solid #e0ebeb",
+  "& > .MuiTypography-root": { width: "100%", overflowWrap: "anywhere" },
+  ["& > :nth-child(" + (deposit ? 4 : 3) + ")"]: { textAlign: "right", boxSizing: "border-box", pr: 1 },
+});
 
 export const NegotiationSummary = ({
   formik,
@@ -405,76 +419,20 @@ const handleButtonGoToSummaryClick = () => {
   return (
     <>
       <Box display="flex" flexDirection="column">
-        <Box display="flex" flexDirection="row" justifyContent="space-between">
+        <Box display="flex" flexWrap="wrap" gap={1} alignItems="center" justifyContent="space-between">
           <BackButton path="/administration/negotiation-summary/summaryList" />
           <Typography role="status" color="text.secondary" sx={{ alignSelf: "center" }}>
             {busy ? "Confirmando giro…" : dirty && !dataCreateSummary && !dataModifySummary
               ? "Cambios pendientes de guardar" : ""}
           </Typography>
 
-    <Button
-  variant="contained"
-  color="primary"
-  size="large"
-  onClick={handleButtonClick}
-  disabled={disabled}
-  sx={{
-    height: "2.6rem",
-    backgroundColor: (dataCreateSummary || dataModifySummary) ? "#4caf50" : "#488B8F",
-    border: "1.4px solid",
-    borderColor: (dataCreateSummary || dataModifySummary) ? "#4caf50" : "#5EA3A3",
-    borderRadius: "4px",
-    "&:hover": {
-      backgroundColor: (dataCreateSummary || dataModifySummary) ? "#4caf50" : 
-                     (isOperationExists && option === "register") ? "#cccccc" : "#5EA3A3", // Manejar hover cuando está deshabilitado por existencia
-    },
-    "&:disabled": {
-      backgroundColor: (dataCreateSummary || dataModifySummary) ? "#4caf50" : "#cccccc",
-      borderColor: (dataCreateSummary || dataModifySummary) ? "#4caf50" : "#999999",
-      cursor: (dataCreateSummary || dataModifySummary) ? "default" : "not-allowed"
-    }
-  }}
->
-  {(loadingCreateSummary || loadingModifySummary) ? (
-    <>
-      <CircularProgress size={16} color="inherit" sx={{ mr: 1 }} />
-      <Typography
-        letterSpacing={0}
-        fontSize="80%"
-        fontWeight="bold"
-        color="#FFFFFF"
-      >
-        GUARDANDO...
-      </Typography>
-    </>
-  ) : (
-    <>
-      <Typography
-        letterSpacing={0}
-        fontSize="80%"
-        fontWeight="bold"
-        color="#FFFFFF"
-      >
-        {(dataCreateSummary || dataModifySummary) 
-          ? "GUARDADO" 
-          : (isOperationExists && option === "register") 
-            ? "RESUMEN EXISTE"  // Texto diferente cuando ya existe
-            : option === "modify" ? "MODIFICAR" : "GUARDAR"}
-      </Typography>
-      <i
-        className="fa-regular fa-floppy-disk"
-        style={{ 
-          color: "#FFFFFF", 
-          marginLeft: "0.5rem",
-          // Ocultar icono cuando ya está guardado o cuando existe resumen
-          display: (dataCreateSummary || dataModifySummary || (isOperationExists && option === "register")) 
-            ? "none" 
-            : "inline-block"
-        }}
-      ></i>
-    </>
-  )}
-</Button>
+    <Button variant="contained" onClick={handleButtonClick} disabled={disabled} sx={actionSx}>
+            {loadingCreateSummary || loadingModifySummary ? (
+              <><CircularProgress size={16} color="inherit" sx={{ mr: 1 }} />Guardando…</>
+            ) : dataCreateSummary || dataModifySummary ? "Guardado"
+              : isOperationExists && option === "register" ? "Resumen existente"
+              : option === "modify" ? "Modificar" : "Guardar"}
+          </Button>
         </Box>
         <Box marginBottom={3}>
           <Typography
@@ -487,15 +445,9 @@ const handleButtonGoToSummaryClick = () => {
           </Typography>
         </Box>
       </Box>
-      <Box display="flex" flexDirection="column" sx={{ ...scrollSx }}>
+      <Box display="flex" flexDirection="column" sx={{ ...scrollSx, minWidth: 0 }}>
         <Box display="flex" flexDirection="column">
-          <Box
-            display="grid"
-            gridTemplateColumns="1fr 1fr 1fr 1fr"
-            gridTemplateRows="1fr 1fr"
-            gap={2}
-            width="90%"
-          >
+          <Box display="grid" gridTemplateColumns={{ xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))", md: "repeat(4, minmax(0, 1fr))" }} gap={2} width="100%">
 <Box display="flex" flexDirection="column">
 
 
@@ -519,7 +471,7 @@ const handleButtonGoToSummaryClick = () => {
     onWheel={(e) => e.target.blur()}
     sx={{
       color: "#333333",
-      width: "35%",
+      width: "100%", maxWidth: "180px",
       "& .MuiOutlinedInput-root": {
         borderRadius: "4px",
         backgroundColor: option === "modify" ? "#E8E8E8" : "#F5F5F5",
@@ -549,28 +501,13 @@ const handleButtonGoToSummaryClick = () => {
             <TitleModal
               open={open[0]}
               handleClose={handleClose}
-              containerSx={{
-                width: "50%",
-                height: "max-content",
-              }}
+              containerSx={dialogSx}
               title={open[1] ? "Modificar descuento" : "Registrar descuento"}
             >
-              <Box
-                display="flex"
-                flexDirection="column"
-                mt={5}
-                sx={{ ...scrollSx }}
-                height="50vh"
-              >
+              <Box mt={3}>
                 <form onSubmit={formik.handleSubmit}>
-                  <Box display="flex" flexDirection="column">
-                    <Box
-                      display="flex"
-                      mb={4}
-                      flexDirection="row"
-                      position="relative"
-                      justifyContent="center"
-                    >
+                  <Box width="100%">
+                    <Box sx={formRowSx}>
                       <Box width="17vw">
                         <InputTitles>Fecha</InputTitles>
                         <LocalizationProvider dateAdapter={AdapterDayjs}>
@@ -641,13 +578,7 @@ const handleButtonGoToSummaryClick = () => {
                         />
                       </Box>
                     </Box>
-                    <Box
-                      display="flex"
-                      mb={4}
-                      flexDirection="row"
-                      position="relative"
-                      justifyContent="center"
-                    >
+                    <Box sx={formRowSx}>
                       <Box width="calc(34vw + 2.5em)">
                         <InputTitles>Descripción</InputTitles>
                         <MuiTextField
@@ -683,13 +614,7 @@ const handleButtonGoToSummaryClick = () => {
                         </HelperText>
                       </Box>
                     </Box>
-                    <Box
-                      display="flex"
-                      mb={4}
-                      flexDirection="row"
-                      position="relative"
-                      justifyContent="center"
-                    >
+                    <Box sx={formRowSx}>
                       <Box width="17vw">
                         <InputTitles mb={2}>Monto</InputTitles>
                         <BaseField
@@ -728,13 +653,7 @@ const handleButtonGoToSummaryClick = () => {
                       </Box>
                       <ClientSelect formik={formik} customer={"Cliente"} />
                     </Box>
-                    <Box
-                      display="flex"
-                      mb={4}
-                      flexDirection="row"
-                      position="relative"
-                      justifyContent="center"
-                    >
+                    <Box sx={formRowSx}>
                       <Box position="relative">
                         <Box width="17vw">
                           <EgressSelect formik={formik} />
@@ -787,35 +706,16 @@ const handleButtonGoToSummaryClick = () => {
             <TitleModal
               open={open2[0]}
               handleClose={handleClose2}
-              containerSx={{
-                width: "50%",
-                height: "max-content",
-              }}
+              containerSx={dialogSx}
               title={
                 open2[1] === "edit" ? "Modificar giro-emisor" : "Registrar giro-emisor"
               }
             >
-              <Box
-                display="flex"
-                flexDirection="column"
-                mt={5}
-                sx={{ ...scrollSx }}
-                height="50vh"
-                alignItems="center"
-              >
+              <Box mt={3}>
                 <form onSubmit={formik2.handleSubmit}>
                   {activeStep === 0 && (
-                    <Box
-                      display="flex"
-                      flexDirection="column"
-                      alignItems="center"
-                    >
-                      <Box
-                        display="flex"
-                        mb={6}
-                        flexDirection="row"
-                        position="relative"
-                      >
+                    <Box width="100%">
+                      <Box sx={formRowSx}>
                         <ClientSelect1 formik={formik2} customer={"Cliente"} />
                         <Box ml={5} width="17vw">
                           <InputTitles>Fecha</InputTitles>
@@ -862,11 +762,7 @@ const handleButtonGoToSummaryClick = () => {
                           </HelperText>
                         </Box>
                       </Box>
-                      <Box
-                        display="flex"
-                        flexDirection="row"
-                        alignItems="center"
-                      >
+                      <Box sx={formRowSx}>
                         <Box width="17vw">
                           <InputTitles mb={1}>Monto operación</InputTitles>
                           <BaseField
@@ -900,29 +796,23 @@ const handleButtonGoToSummaryClick = () => {
                                 values.floatValue
                               );
                             }}
-                            placeholder="Ingresa monto de operación"
+                            placeholder="Monto del giro"
                           />
 
                           <HelperText>
                             {formik2.touched.amount && formik2.errors.amount}
                           </HelperText>
                         </Box>
-                        <TextField label="Operación" value={opIdSelected || ""} disabled />
+                        <Box>
+                          <InputTitles>Operación</InputTitles>
+                          <TextField value={opIdSelected || ""} inputProps={{ "aria-label": "Operación" }} disabled />
+                        </Box>
                       </Box>
                     </Box>
                   )}
                   {activeStep === 1 && (
-                    <Box
-                      display="flex"
-                      flexDirection="column"
-                      alignItems="center"
-                    >
-                      <Box
-                        display="flex"
-                        mb={6}
-                        flexDirection="row"
-                        position="relative"
-                      >
+                    <Box width="100%">
+                      <Box sx={formRowSx}>
                         <Box mb={4} width="17vw">
                           <InputTitles>Beneficiario</InputTitles>
                           <MuiTextField
@@ -963,12 +853,7 @@ const handleButtonGoToSummaryClick = () => {
                           </Box>
                         </Box>
                       </Box>
-                      <Box
-                        display="flex"
-                        mb={6}
-                        flexDirection="row"
-                        position="relative"
-                      >
+                      <Box sx={formRowSx}>
                         <Box mb={4} position="relative">
                           <Box width="17vw">
                             <AccountTypeSelect formik={formik2} />
@@ -1012,17 +897,8 @@ const handleButtonGoToSummaryClick = () => {
                     </Box>
                   )}
                   {activeStep === 2 && (
-                    <Box
-                      display="flex"
-                      flexDirection="column"
-                      alignItems="center"
-                    >
-                      <Box
-                        display="flex"
-                        mb={6}
-                        flexDirection="row"
-                        position="relative"
-                      >
+                    <Box width="100%">
+                      <Box sx={formRowSx}>
                         <Box mb={4} position="relative">
                           <Box width="17vw">
                             <EgressSelect1 formik={formik2} />
@@ -1034,7 +910,7 @@ const handleButtonGoToSummaryClick = () => {
                           </Box>
                         </Box>
                       </Box>
-                      <Box display="flex" flexDirection="row">
+                      <Box sx={formRowSx}>
                         <Box mb={4} width="calc(34vw + 3%)">
                           <InputTitles>Observaciones</InputTitles>
                           <MuiTextField
@@ -1074,14 +950,7 @@ const handleButtonGoToSummaryClick = () => {
                   )}
                 </form>
 
-                <Box
-                  sx={{
-                    display: "flex",
-                    flexDirection: "row",
-                    width: "calc(34vw + 4rem)",
-                    justifyContent: "space-between",
-                  }}
-                >
+                <Box display="flex" gap={1} justifyContent="space-between" mt={3}>
                   <Box>
                     <MuiButton
                       variant="standard"
@@ -1315,7 +1184,7 @@ const handleButtonGoToSummaryClick = () => {
             </Box>
           </Box>
         </Box>
-        <Box display="flex" flexDirection="column" marginTop={6} width="90%">
+        <Box display="flex" flexDirection="column" marginTop={4} width="100%">
           <Box
             display="flex"
             flexDirection="row"
@@ -1575,9 +1444,9 @@ const handleButtonGoToSummaryClick = () => {
               )}
             </InputTitles>
           </Box>
-          <Box display="flex" flexDirection="row" width="100%">
+          <Box display="flex" flexWrap="wrap" alignItems="center" gap={1} mb={3} width="100%">
             <Box>
-              <InputTitles marginBottom={10}>Valor Factura</InputTitles>
+              <InputTitles>Valor Factura</InputTitles>
             </Box>
             <Box flexGrow={1} />
             <Box
@@ -1585,7 +1454,7 @@ const handleButtonGoToSummaryClick = () => {
               flexDirection="row"
               justifyContent="flex-end"
               alignItems="center"
-              mb={10}
+              flexWrap="wrap" gap={1}
             >
 
 <Box display="flex" alignItems="center" gap={1}>
@@ -1613,23 +1482,8 @@ const handleButtonGoToSummaryClick = () => {
       setBillId(value.replace(/^FE-/, ""));
     }}
     placeholder="Número de factura"
-    sx={{
-      color: "#333333",
-      width: "200px", // Un poco más ancho para texto alfanumérico
-      "& .MuiOutlinedInput-root": {
-        borderRadius: "4px",
-        backgroundColor: "transparent",
-        "& fieldset": {
-          borderColor: "#63595C",
-        },
-        "&:hover fieldset": {
-          borderColor: "#63595C",
-        },
-        "&.Mui-focused fieldset": {
-          borderColor: "#63595C",
-        },
-      },
-    }}
+    inputProps={{ "aria-label": "Número de factura" }}
+    sx={{ ...fieldSx, width: { xs: "150px", sm: "200px" } }}
   />
 </Box>
               <InputTitles ml={2}>
@@ -1649,34 +1503,17 @@ const handleButtonGoToSummaryClick = () => {
               }}
             />
           </Box>
-          <Box
-            display="flex"
-            flexDirection="row"
-            justifyContent="space-between"
-            mt={5}
-            mb={5}
-          >
+          <Box display="flex" gap={2} alignItems="center" flexWrap="wrap" justifyContent="space-between" my={2}>
             <InputTitles sx={{ color: "#488B8F" }}>
               DETALLE DE SALDOS PENDIENTES,<br></br>COMPENSACIONES Y DESCUENTOS
             </InputTitles>
             <Box display="flex" flexDirection="row">
               <Button
                 onClick={() => handleOpen("add")}
-                variant="standard"
+                variant="outlined"
                 startIcon={<i className="far fa-circle-plus" />}
                 disabled={disabled}
-                sx={{
-                  color: "#5EA3A3",
-                  backgroundColor: "#5EA3A31A",
-                  borderRadius: "4px",
-                  width: "14vw",
-                  boxShadow: "none",
-                  textTransform: "none",
-                  fontWeight: "600",
-                  "& .MuiButton-startIcon i": {
-                    fontSize: "16px",
-                  },
-                }}
+                sx={actionSx}
               >
                 Agregar nuevo
               </Button>
@@ -1686,14 +1523,14 @@ const handleButtonGoToSummaryClick = () => {
             Los cambios en descuentos se confirman al guardar el resumen.
           </Typography>
           {PendingAccounts.length > 0 ? (
-            <Box display="flex" flexDirection="column" width="100%" mb={5}>
-              <Box display="flex" flexDirection="row" width="100%">
+            <Box sx={{ mb: 3, overflowX: "auto" }}>
+              <Box sx={detailRowSx(false, true)}>
                 <InputTitles width="60%">Descripción</InputTitles>
                 <InputTitles width="20%">Fecha</InputTitles>
                 <InputTitles width="20%">Monto</InputTitles>
               </Box>
               {PendingAccounts.map((item) => (
-                <Box display="flex" flexDirection="row" mt={3} key={item.id || item.clientKey}>
+                <Box sx={detailRowSx(false, false)} key={item.id || item.clientKey}>
                   <CustomTooltip
                     title={item.description}
                     arrow
@@ -1769,34 +1606,17 @@ const handleButtonGoToSummaryClick = () => {
               }}
             />
           </Box>
-          <Box
-            display="flex"
-            flexDirection="row"
-            justifyContent="space-between"
-            mt={5}
-            mb={5}
-          >
+          <Box display="flex" gap={2} alignItems="center" flexWrap="wrap" justifyContent="space-between" my={2}>
             <InputTitles sx={{ color: "#488B8F" }}>
               CONSIGNACIONES DE LA <br></br>OPERACIÓN
             </InputTitles>
             <Box display="flex" flexDirection="row">
               <Button
                 onClick={handleOpen2}
-                variant="standard"
+                variant="outlined"
                 startIcon={<i className="far fa-circle-plus" />}
                 disabled={disabled || currentSummary?.hasDetail === false}
-                sx={{
-                  color: "#5EA3A3",
-                  backgroundColor: "#5EA3A31A",
-                  borderRadius: "4px",
-                  width: "14vw",
-                  boxShadow: "none",
-                  textTransform: "none",
-                  fontWeight: "600",
-                  "& .MuiButton-startIcon i": {
-                    fontSize: "16px",
-                  },
-                }}
+                sx={actionSx}
               >
                 Agregar nuevo
               </Button>
@@ -1808,15 +1628,15 @@ const handleButtonGoToSummaryClick = () => {
               : "Cada giro se guarda o anula al confirmar su formulario."}
           </Typography>
           {deposit?.length > 0 ? (
-            <Box display="flex" flexDirection="column" width="100%" mb={5}>
-              <Box display="flex" flexDirection="row" width="100%">
+            <Box sx={{ mb: 3, overflowX: "auto" }}>
+              <Box sx={detailRowSx(true, true)}>
                 <InputTitles width="30%">Beneficiario</InputTitles>
                 <InputTitles width="30%">Cuenta Bancaria</InputTitles>
                 <InputTitles width="15%">Fecha</InputTitles>
                 <InputTitles width="15%">Monto</InputTitles>
               </Box>
               {deposit?.map((item) => (
-                <Box display="flex" flexDirection="row" mt={3} key={item.id}>
+                <Box sx={detailRowSx(true, false)} key={item.id}>
                   <CustomTooltip
                     title={item.beneficiary}
                     arrow
@@ -1916,13 +1736,7 @@ const handleButtonGoToSummaryClick = () => {
                   </IconButton>
                 </Box>
               ))}
-              <Box
-                display="flex"
-                flexDirection="row"
-                justifyContent="space-between"
-                width="89%"
-                mt={3}
-              >
+              <Box display="flex" justifyContent="space-between" mt={2} gap={1}>
                 <InputTitles>Total Consignaciones</InputTitles>
                 <InputTitles sx={{ fontSize: "16px" }}>
                   <ValueFormat
@@ -1948,20 +1762,8 @@ const handleButtonGoToSummaryClick = () => {
               }}
             />
           </Box>
-          <Box
-            display="flex"
-            flexDirection="column"
-            mt={7}
-            mb={5}
-            border="1.4px solid #63595C"
-            borderRadius="4px"
-            p={2}
-          >
-            <Box
-              display="flex"
-              flexDirection="row"
-              justifyContent="space-between"
-            >
+          <Box mt={3} mb={3} p={2} border="1px solid #b8d2d2" borderRadius="8px">
+            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(3, minmax(0, 1fr))" }, gap: 2, "& > div": { width: "100%" }, "& > div > :last-child": { mt: 1, height: 42, display: "flex", alignItems: "center", boxSizing: "border-box", borderRadius: "8px", color: "#34494a" }, "& .MuiInputBase-root": { height: 42, width: "100%", fontSize: 16, borderRadius: "8px" } }}>
               <Box display="flex" flexDirection="column" width="32%">
                 <InputTitles>Total de descuentos</InputTitles>
                 <Typography

@@ -5,10 +5,9 @@ import {
   TextField,
   Chip,
   Button,
-  Skeleton,
 } from "@mui/material";
 import DownloadIcon from "@mui/icons-material/Download";
-import { DataGrid } from "@mui/x-data-grid";
+import { LoadingDataGrid as DataGrid } from "@components/TableLoading";
 import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
 import { Toast } from "@components/toast";
@@ -59,28 +58,6 @@ const statusOrder = [
   "partial_current",
 ];
 
-const ConsignmentSkeleton = () => (
-  <Box sx={{ px: 2, py: 2 }}>
-    {Array.from({ length: 8 }).map((_, index) => (
-      <Box
-        key={index}
-        sx={{
-          display: "grid",
-          gridTemplateColumns: "40px 1fr 1fr 1fr 1fr 1fr",
-          gap: 2,
-          mb: 1.5,
-        }}
-      >
-        <Skeleton variant="circular" width={18} height={18} />
-        <Skeleton variant="text" height={24} />
-        <Skeleton variant="text" height={24} />
-        <Skeleton variant="text" height={24} />
-        <Skeleton variant="text" height={24} />
-        <Skeleton variant="text" height={24} />
-      </Box>
-    ))}
-  </Box>
-);
 
 export const ReceiptConsignmentTable = ({
   rows = [],
@@ -812,10 +789,7 @@ const columns = [
           overflow: "hidden",
         }}
       >
-        {loading ? (
-          <ConsignmentSkeleton />
-        ) : (
-          <DataGrid
+        <DataGrid loading={loading}
             rows={filteredRows}
             columns={columns}
             getRowId={(row) => String(row.id)}
@@ -902,7 +876,6 @@ const columns = [
   },
 }}
           />
-        )}
       </Box>
 
       

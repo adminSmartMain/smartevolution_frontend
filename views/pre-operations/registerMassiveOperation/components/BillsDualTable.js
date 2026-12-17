@@ -1,4 +1,3 @@
-import Skeleton from "@mui/material/Skeleton";
 import { useEffect, useMemo, useState, useRef } from "react";
 import {
   Box,
@@ -18,36 +17,8 @@ import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import CloseIcon from "@mui/icons-material/Close";
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
-import { DataGrid } from "@mui/x-data-grid";
+import { LoadingDataGrid as DataGrid } from "@components/TableLoading";
 
-const BillsLeftSkeleton = () => {
-  return (
-    <Box sx={{ mt: 1 }}>
-      {Array.from({ length: 6 }).map((_, index) => (
-        <Box
-          key={index}
-          sx={{
-            display: "grid",
-            gridTemplateColumns: "40px 1.2fr 1fr 1fr 120px",
-            gap: 1.5,
-            alignItems: "center",
-            py: 1.2,
-            borderBottom: "1px solid #f0f0f0",
-          }}
-        >
-          <Skeleton variant="rectangular" width={24} height={24} />
-          <Skeleton variant="text" height={24} />
-          <Skeleton variant="text" height={24} />
-          <Skeleton variant="text" height={24} />
-          <Skeleton variant="text" height={24} />
-          <Skeleton variant="text" height={24} />
-          <Skeleton variant="text" height={24} />
-          <Skeleton variant="text" height={24} />
-        </Box>
-      ))}
-    </Box>
-  );
-};
 
 const EmptyBillsState = ({
   title,
@@ -627,10 +598,7 @@ const removeFromRight = (rowId) => {
               onChange={(e) => setSearchLeft(e.target.value)}
             />
 
-            {loading ? (
-              <BillsLeftSkeleton />
-            ) : (
-              <Box
+            <Box
                 sx={{
                   flex: 1,
                   minHeight: 420,
@@ -638,7 +606,7 @@ const removeFromRight = (rowId) => {
                   position: "relative",
                 }}
               >
-                <DataGrid
+                <DataGrid loading={loading}
                   rows={filteredAvailable}
                   columns={leftColumns}
                   checkboxSelection
@@ -755,7 +723,6 @@ const removeFromRight = (rowId) => {
                   />
                 )}
               </Box>
-            )}
           </Box>
         </Grid>
 

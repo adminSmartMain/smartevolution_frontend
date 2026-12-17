@@ -1,3 +1,5 @@
+import { formRowSx } from "@components/FormLayout";
+import { actionSx } from "@components/ListToolbar";
 import { useRouter } from "next/router";
 
 import Box from "@mui/material/Box";
@@ -12,14 +14,13 @@ import MuiButton from "@styles/buttons/button";
 import MuiTextField from "@styles/fields";
 import HelperText from "@styles/helperText";
 import InputTitles from "@styles/inputTitles";
-import scrollSx from "@styles/scroll";
 import { Dialog,DialogContent, CircularProgress} from "@mui/material";
 import { CheckCircle, Error } from "@mui/icons-material";
 export const SignUpBroker = ({ formik, option, ToastContainer,loading,success,isModalOpen }) => {
   const router = useRouter();
   return (
     <>
-      <Box display="flex" flexDirection="column" sx={{ ...scrollSx }}>
+      <Box display="flex" flexDirection="column" sx={{ width: "100%", maxWidth: 960, mx: "auto" }}>
         <form onSubmit={formik.handleSubmit}>
           <BackButton path="/brokers/brokerList" />
           <Box display="flex" flexDirection="column" alignItems="left">
@@ -27,17 +28,20 @@ export const SignUpBroker = ({ formik, option, ToastContainer,loading,success,is
               letterSpacing={0}
               fontSize="1.7rem"
               fontWeight="regular"
-              marginBottom="4rem"
+              marginBottom={3}
               color="#5EA3A3"
             >
               {option === "register" ? "Registro de corredor" : null}
               {option === "modify" ? "Modificación de corredor" : null}
               {option === "preview" ? "Visualización de corredor" : null}
             </Typography>
-            <Box display="flex" mb={6} flexDirection="row" position="relative">
-              <TypeIDSelect formik={formik} disabled={option === "preview"} />
-              <Box ml={5} position="relative">
-                <Box width="17vw">
+            <Box sx={formRowSx}>
+              <Box>
+                <InputTitles>Tipo de identificación</InputTitles>
+                <TypeIDSelect formik={formik} disabled={option === "preview"} />
+              </Box>
+              <Box position="relative">
+                <Box width="100%">
                   <InputTitles>Número de identificación</InputTitles>
                   <MuiTextField
                     id="document_number"
@@ -74,11 +78,11 @@ export const SignUpBroker = ({ formik, option, ToastContainer,loading,success,is
                 </Box>
               </Box>
             </Box>
-            <Box display="flex" mb={6} flexDirection="row" position="relative">
+            <Box sx={formRowSx}>
               {formik.values.type_identity !==
                 "6b1a9326-00c6-4b72-a8b4-4453b889fbb7" && (
                 <>
-                  <Box width="17vw">
+                  <Box width="100%">
                     <InputTitles>Nombres</InputTitles>
                     <MuiTextField
                       id="first_name"
@@ -112,7 +116,7 @@ export const SignUpBroker = ({ formik, option, ToastContainer,loading,success,is
                       {formik.touched.first_name && formik.errors.first_name}
                     </HelperText>
                   </Box>
-                  <Box ml={5} width="17vw">
+                  <Box width="100%">
                     <InputTitles>Apellidos</InputTitles>
                     <MuiTextField
                       id="last_name"
@@ -151,7 +155,7 @@ export const SignUpBroker = ({ formik, option, ToastContainer,loading,success,is
               )}
               {formik.values.type_identity ===
                 "6b1a9326-00c6-4b72-a8b4-4453b889fbb7" && (
-                <Box width="calc(34vw + 3rem)">
+                <Box width="100%">
                   <InputTitles>Razón social</InputTitles>
                   <MuiTextField
                     id="social_reason"
@@ -188,8 +192,8 @@ export const SignUpBroker = ({ formik, option, ToastContainer,loading,success,is
                 </Box>
               )}
             </Box>
-            <Box display="flex" mb={6} flexDirection="row" position="relative">
-              <Box width="17vw">
+            <Box sx={formRowSx}>
+              <Box width="100%">
                 <InputTitles>Número de teléfono</InputTitles>
                 <MuiTextField
                   id="phone_number"
@@ -223,7 +227,7 @@ export const SignUpBroker = ({ formik, option, ToastContainer,loading,success,is
                   {formik.touched.phone_number && formik.errors.phone_number}
                 </HelperText>
               </Box>
-              <Box ml={5} width="17vw">
+              <Box width="100%">
                 <InputTitles>Email</InputTitles>
                 <MuiTextField
                   id="email"
@@ -254,15 +258,18 @@ export const SignUpBroker = ({ formik, option, ToastContainer,loading,success,is
                 </HelperText>
               </Box>
             </Box>
-            <Box display="flex" mb={6} flexDirection="row" position="relative">
-              <DepartmentSelect
-                formik={formik}
-                disabled={option === "preview"}
-              />
-              <CitySelect formik={formik} disabled={option === "preview"} />
+            <Box sx={formRowSx}>
+              <Box>
+                <InputTitles>Departamento</InputTitles>
+                <DepartmentSelect formik={formik} disabled={option === "preview"} />
+              </Box>
+              <Box>
+                <InputTitles>Ciudad</InputTitles>
+                <CitySelect formik={formik} disabled={option === "preview"} />
+              </Box>
             </Box>
-            <Box display="flex" flexDirection="row">
-              <Box mb={4} width="calc(34vw + 3rem)">
+            <Box sx={formRowSx}>
+              <Box mb={4} width="100%">
                 <InputTitles>Dirección</InputTitles>
                 <MuiTextField
                   id="address"
@@ -300,7 +307,8 @@ export const SignUpBroker = ({ formik, option, ToastContainer,loading,success,is
             sx={{
               display: "flex",
               flexDirection: "row",
-              width: "calc(34vw + 4rem)",
+              width: "100%",
+              "& .MuiButton-root": actionSx,
               justifyContent: "flex-end",
             }}
           >

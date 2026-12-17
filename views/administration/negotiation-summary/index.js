@@ -1,3 +1,4 @@
+import { Box, Skeleton } from "@mui/material";
 import { useRef, useState } from "react";
 import { useEffect } from "react";
 import { ToastContainer } from "react-toastify";
@@ -245,7 +246,28 @@ const initialValues2 = {
     </p>
   );
   if (option === "modify" && !opId) return <p role="alert">Falta el número de operación.</p>;
-  if (opId && !loaded) return <p role="status">Cargando resumen de negociación…</p>;
+  if (opId && !loaded) return (
+    <Box role="status" aria-label="Cargando resumen de negociación">
+      <Box display="flex" justifyContent="space-between" mb={4}>
+        <Skeleton width={80} />
+        <Skeleton variant="rounded" width={120} height={42} />
+      </Box>
+      <Box display="grid" gridTemplateColumns={{ xs: "1fr 1fr", md: "repeat(4, 1fr)" }} gap={3} mb={5}>
+        {Array.from({ length: 7 }, (_, i) => (
+          <Box key={i}>
+            <Skeleton width="35%" />
+            <Skeleton width="70%" height={32} />
+          </Box>
+        ))}
+      </Box>
+      {Array.from({ length: 12 }, (_, i) => (
+        <Box key={i} display="flex" justifyContent="space-between" mb={2}>
+          <Skeleton width={i % 2 ? "26%" : "18%"} />
+          <Skeleton width={110} />
+        </Box>
+      ))}
+    </Box>
+  );
 
   return (
     <>

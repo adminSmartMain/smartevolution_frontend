@@ -13,60 +13,13 @@ import {
 } from "@mui/material";
 
 import { Toast } from "@components/toast";
-import Skeleton from "@mui/material/Skeleton";
-import { DataGrid } from "@mui/x-data-grid";
+import { LoadingDataGrid as DataGrid } from "@components/TableLoading";
 import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
 import { GetClientsWithAccounts } from "../queries";
 import IconButton from "@mui/material/IconButton";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 
-
-const InvestorsTableSkeleton = () => {
-  return (
-    <Box sx={{ px: 1, pt: 0.5 }}>
-      <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: "1.2fr 0.8fr 0.7fr 1.6fr 1.1fr 0.8fr",
-          gap: 2,
-          alignItems: "center",
-          mb: 1.5,
-          px: 1,
-        }}
-      >
-        <Skeleton variant="text" height={26} />
-        <Skeleton variant="text" height={26} />
-        <Skeleton variant="text" height={26} />
-        <Skeleton variant="text" height={26} />
-        <Skeleton variant="text" height={26} />
-        <Skeleton variant="text" height={26} />
-      </Box>
-
-      {Array.from({ length: 10 }).map((_, index) => (
-        <Box
-          key={index}
-          sx={{
-            display: "grid",
-            gridTemplateColumns: "1.2fr 0.8fr 0.7fr 1.6fr 1.1fr 0.8fr",
-            gap: 2,
-            alignItems: "center",
-            minHeight: 52,
-            borderBottom: "1px solid #E6E6E6",
-            px: 1,
-          }}
-        >
-          <Skeleton variant="text" height={24} />
-          <Skeleton variant="text" height={24} />
-          <Skeleton variant="text" height={24} />
-          <Skeleton variant="rounded" height={36} />
-          <Skeleton variant="rounded" height={36} />
-          <Skeleton variant="text" height={24} />
-        </Box>
-      ))}
-    </Box>
-  );
-};
 
 const extractRowsFromBulkResponse = (response) => {
   const candidates = [
@@ -905,22 +858,6 @@ if (
   };
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   const handleApplyToSelected = async () => {
     if (!bulkInvestor) {
       Toast("Debe seleccionar un inversionista.", "warning");
@@ -1088,8 +1025,6 @@ onInvalidateUploadExcel?.();
   setBulkAccount(null);
   setBulkAccounts([]);
 }, [billsSignature]);
-
-
 
 
   const generateExcel = useCallback(async () => {
@@ -1900,10 +1835,7 @@ formik?.emitterBrokerId ||
               overflow: "hidden",
             }}
           >
-         {loadingRows && (!Array.isArray(investorAssignments) || investorAssignments.length === 0) ? (
-  <InvestorsTableSkeleton />
-) : (
-              <DataGrid
+         <DataGrid loading={loadingRows && (!Array.isArray(investorAssignments) || investorAssignments.length === 0)}
   rows={filteredRows}
   columns={columns}
   getRowId={(row) => String(row.id)}
@@ -1977,7 +1909,6 @@ formik?.emitterBrokerId ||
                     },
                 }}
               />
-            )}
           </Box>
         </Box>
       </Grid>

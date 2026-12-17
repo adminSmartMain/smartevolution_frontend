@@ -1,3 +1,4 @@
+import { LoadingRows } from "@components/TableLoading";
 import { Fragment, useState } from "react";
 import Link from "next/link";
 import moment from "moment";
@@ -21,6 +22,7 @@ import { AddCircleOutline, RemoveCircleOutline } from "@mui/icons-material";
 import ClientDeleteModal from "./ClientDeleteModal";
 
 export const ClientTableMobile = ({
+  loading,
   rows = [],
   handleOpen,
   open,
@@ -53,8 +55,8 @@ export const ClientTableMobile = ({
             </TableRow>
           </TableHead>
 
-          <TableBody>
-            {rows.map((row) => {
+          <TableBody aria-busy={loading}>
+            {loading ? <LoadingRows height={46} fields={["", "", "", "expand"]} /> : rows.map((row) => {
               const isOpen = openRow === row.id;
 
               // ✅ Backend keys reales (según tu ejemplo)

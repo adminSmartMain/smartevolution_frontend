@@ -1,9 +1,9 @@
+import { ListToolbar } from "@components/ListToolbar";
 import { useEffect } from "react";
 import { useState } from "react";
 
 import Link from "next/link";
 
-import { SearchOutlined } from "@mui/icons-material";
 import { Button, Fade, IconButton, Typography } from "@mui/material";
 import { Box } from "@mui/system";
 
@@ -16,7 +16,6 @@ import { useFetch } from "@hooks/useFetch";
 
 import BackButton from "@styles/buttons/BackButton";
 import CustomTooltip from "@styles/customTooltip";
-import BaseField from "@styles/fields/BaseField";
 import InputTitles from "@styles/inputTitles";
 import scrollSx from "@styles/scroll";
 import CustomDataGrid from "@styles/tables";
@@ -28,7 +27,7 @@ import moment from "moment";
 
 export const NotificationListC = () => {
   const [data, setData] = useState([]);
-  const [filter, setFilter] = useState("");
+  const filter = "nOpId";
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
 
@@ -428,65 +427,20 @@ export const NotificationListC = () => {
           Consulta de Firmas y Orden de Venta Pendientes
         </Typography>
       </Box>
-      <Box container={"true"} display="flex" flexDirection="column" mt={3}>
-        <InputTitles>Buscar Operación</InputTitles>
-      </Box>
+      <ListToolbar
+        placeholder="Buscar por número de operación"
+        value={query}
+        onChange={event => setQuery(event.target.value)}
+        onKeyDown={event => {
+          if (event.key === "Enter") {
+            fetch({ page: 1, ...(filter && { [filter]: query }) });
+            setPage(1);
+          }
+        }}
+      />
       <Box
         container
-        display="flex"
-        flexDirection="row"
-        mt={2}
-        alignItems="center"
-      >
-        <Button
-          variant="standard"
-          size="medium"
-          onClick={() => {
-            setFilter(filter === "nOpId" ? "" : "nOpId");
-          }}
-          sx={{
-            height: "2rem",
-            backgroundColor: "transparent",
-            border: "1.4px solid #5EA3A3",
-            borderRadius: "4px",
-            marginRight: "0.3rem",
-            ...(filter === "nOpId" && { borderWidth: 3 }),
-          }}
-        >
-          <Typography
-            letterSpacing={0}
-            fontSize="85%"
-            fontWeight="600"
-            color="#5EA3A3"
-            textTransform="none"
-          >
-            Operacion
-          </Typography>
-        </Button>
-
-        <BaseField
-          placeholder="Escriba su respuesta aquí"
-          value={query}
-          onChange={(evt) => {
-            setQuery(evt.target.value);
-          }}
-          onKeyPress={(event) => {
-            if (event.key === "Enter") {
-              fetch({
-                page: 1,
-                ...(Boolean(filter) && { [filter]: query }),
-              });
-              setPage(1);
-            }
-          }}
-          InputProps={{
-            endAdornment: <SearchOutlined sx={{ color: "#5EA3A3" }} />,
-          }}
-        />
-      </Box>
-      <Box
-        container
-        marginTop={4}
+        marginTop={2}
         display="flex"
         flexDirection="column"
         width="100%"
@@ -522,7 +476,7 @@ export const NotificationListC = () => {
                 alignItems="center"
               >
                 <Typography fontSize="0.8rem" fontWeight="600" color="#5EA3A3">
-                  {page * 15 - 14} - {page * 15} de {dataCount}{" "}
+                  {dataCount ? page * 15 - 14 : 0} - {Math.min(page * 15, dataCount || 0)} de {dataCount || 0}{" "}
                 </Typography>
                 <Box
                   container

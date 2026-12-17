@@ -10,12 +10,6 @@ import CustomDataGrid from "@styles/tables";
 import DocumentIcon from '@mui/icons-material/Description';
 
 import MoreVertIcon from "@mui/icons-material/MoreVert";
-import Skeleton from '@mui/material/Skeleton';
-
-
-
-
-
 
 
 export const PreOperationsTable = ({
@@ -73,68 +67,6 @@ const SortIcon = () => (
   </Typography>
 );
 
-const TableSkeleton = ({ rows = 15, columns = 9 }) => {
-  return (
-    <Box
-      sx={{
-        border: '1px solid #e0e0e0',
-        borderRadius: '4px',
-        overflow: 'hidden',
-      }}
-    >
-      {/* Header */}
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: `repeat(${columns}, 1fr)`,
-          backgroundColor: '#f5f5f5',
-          borderBottom: '2px solid #e0e0e0',
-          px: 2,
-          py: 1,
-        }}
-      >
-        {Array.from({ length: columns }).map((_, i) => (
-          <Skeleton
-            key={i}
-            variant="text"
-            height={40}
-            sx={{ mx: 1 }}
-          />
-        ))}
-      </Box>
-
-      {/* Rows */}
-      {Array.from({ length: rows }).map((_, rowIndex) => (
-        <Box
-          key={rowIndex}
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: `repeat(${columns}, 1fr)`,
-            px: 2,
-            py: 1,
-            borderBottom: '1px solid #f0f0f0',
-          }}
-        >
-          {Array.from({ length: columns }).map((_, colIndex) => (
-            <Skeleton
-              key={colIndex}
-              variant="rectangular"
-              height={55}
-              sx={{
-                mx: 1,
-                borderRadius: '4px',
-              }}
-            />
-          ))}
-        </Box>
-      ))}
-    </Box>
-  );
-};
-
-
-
-
 
   
     return (
@@ -142,12 +74,8 @@ const TableSkeleton = ({ rows = 15, columns = 9 }) => {
         
 
 <>
-  {loading ? (
-  <TableSkeleton rows={8} columns={columns.length} />
-) : (
-
-      <Box sx={{ ...tableWrapperSx }}>
-      <CustomDataGrid
+  <Box sx={{ ...tableWrapperSx }}>
+      <CustomDataGrid loading={loading}
           className="main-list-data-grid"
           rows={rows}
           columns={columns}
@@ -184,7 +112,7 @@ const TableSkeleton = ({ rows = 15, columns = 9 }) => {
             '& .MuiDataGrid-virtualScroller': {
               overflowX: 'auto', // Oculta el scroll horizontal si no es necesario
             },
-            filter: loading ? 'blur(2px)' : 'none', // Efecto de desenfoque
+
           transition: 'filter 0.3s ease-out' // Transición suave
           }}
           components={{
@@ -279,8 +207,6 @@ const TableSkeleton = ({ rows = 15, columns = 9 }) => {
         />
         
       </Box>
-
-       )}   
       <TitleModal
         open={open[0]}
         handleClose={handleClose}

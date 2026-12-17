@@ -1,3 +1,4 @@
+import { ListToolbar } from "@components/ListToolbar";
 import {useEffect, useState } from "react";
 import { useRouter } from 'next/router';
 import Link from "next/link";
@@ -47,65 +48,7 @@ import moment from "moment";
 import { getOperationsVersionTwo,getOperationsVersionTwo2 } from "./queries";
 import { Breadcrumbs} from "@mui/material";
 import NavigateNextIcon from "@mui/icons-material/NavigateNext";
-import Skeleton from '@mui/material/Skeleton';
-const TableSkeleton = ({ rows = 15, columns = 9 }) => {
-  return (
-    <Box
-      sx={{
-        border: '1px solid #e0e0e0',
-        borderRadius: '4px',
-        overflow: 'hidden',
-      }}
-    >
-      {/* Header */}
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: `repeat(${columns}, 1fr)`,
-          backgroundColor: '#f5f5f5',
-          borderBottom: '2px solid #e0e0e0',
-          px: 2,
-          py: 1,
-        }}
-      >
-        {Array.from({ length: columns }).map((_, i) => (
-          <Skeleton
-            key={i}
-            variant="text"
-            height={40}
-            sx={{ mx: 1 }}
-          />
-        ))}
-      </Box>
 
-      {/* Rows */}
-      {Array.from({ length: rows }).map((_, rowIndex) => (
-        <Box
-          key={rowIndex}
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: `repeat(${columns}, 1fr)`,
-            px: 2,
-            py: 1,
-            borderBottom: '1px solid #f0f0f0',
-          }}
-        >
-          {Array.from({ length: columns }).map((_, colIndex) => (
-            <Skeleton
-              key={colIndex}
-              variant="rectangular"
-              height={55}
-              sx={{
-                mx: 1,
-                borderRadius: '4px',
-              }}
-            />
-          ))}
-        </Box>
-      ))}
-    </Box>
-  );
-};
 
 const buttonCompactSx = {
   height: { xs: 34, sm: 40 },
@@ -132,14 +75,11 @@ const tableWrapperSx = {
 };
 
 
-
 const SortIcon = () => (
   <Typography fontFamily="icomoon" fontSize="0.7rem">
     &#xe908;
   </Typography>
 );
-
-
 
 
 export const OperationsComponents = ({
@@ -169,7 +109,6 @@ const router = useRouter();
 const opIdQuery=router.query.opId
 
 
-
   // Opciones estáticas de estados
   const statusOptions = [
   
@@ -179,7 +118,6 @@ const opIdQuery=router.query.opId
     { value: 4, label: "Cancelada", badgeClass: "badge cancelada" },
      { value: 5, label: "Vencida", badgeClass: "badge vencido" }
   ];
-
 
 
   const handleClickStatus = (event) => {
@@ -280,7 +218,6 @@ const handleOpenWindow = (url, windowFeatures = "width=800, height=600") => {
 const handleOpenRegisterReceipt = (id) => {
   handleOpenWindow(`/administration/new-receipt?id=${id}`);
 };
-
 
 
 const columns = [
@@ -624,9 +561,6 @@ const columns = [
   ];
 
 
-
-
-
   useEffect(()=>{
     if(opIdQuery){
 
@@ -843,85 +777,23 @@ const btnCompactSx = {
   </Box>
 </Box>
 
-<Box
-  sx={{
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 2,
-    width: "100%",
-    mb: 2,
-
-    // ✅ desktop igual que siempre
-    flexDirection: { xs: "column", sm: "row" },
+<ListToolbar
+  placeholder="Buscar por emisor o inversionista"
+  value={search}
+  onChange={event => handleTextFieldChange(event, "investor")}
+  onKeyDown={event => {
+    if (event.key === "Enter") updateFilters(search || "", "multi");
   }}
+  onClear={search ? handleClearSearch : undefined}
 >
-  {/* 🔎 BUSCADOR */}
-  <TextField
-    variant="outlined"
-    id="searchBar"
-    size="small"
-    placeholder="Buscar por Emisor o Inversionista..."
-    value={search}
-    onChange={(evt) => handleTextFieldChange(evt, "investor")}
-    onKeyPress={(event) => {
-      if (event.key === "Enter") {
-        updateFilters(search || "", "multi");
-      }
-    }}
-    sx={{
-      width: { xs: "100%", sm: "20rem" }, // ✅ desktop igual
-      flexGrow: 1,
-      maxWidth: "580px",
-      "& .MuiOutlinedInput-root": {
-        height: 35,
-        fontSize: "14px",
-        paddingRight: 0,
-      },
-      "& .MuiInputBase-input": {
-        padding: "6px 8px",
-      },
-    }}
-    InputProps={{
-      endAdornment: search && (
-        <InputAdornment position="end">
-          <IconButton onClick={handleClearSearch} size="small" edge="end">
-            <ClearIcon sx={{ color: "#488b8f", fontSize: "18px" }} />
-          </IconButton>
-        </InputAdornment>
-      ),
-    }}
-  />
-
-  {/* ✅ BOTONES (solo móvil grid, desktop flex normal) */}
-  <Box
-    sx={{
-      width: { xs: "100%", sm: "auto" },
-
-      // ✅ SOLO móvil se vuelve grid (como la foto)
-      display: { xs: "grid", sm: "flex" },
-
-      // ✅ móvil exacto: 2 columnas para 1ra fila
-      gridTemplateColumns: { xs: "1fr 1fr", sm: "none" },
-
-      gap: 1,
-      alignItems: "center",
-      justifyContent: { sm: "flex-end" }, // ✅ desktop igual
-      flexWrap: { sm: "nowrap" },         // ✅ desktop igual
-
-      // ✅ clave para que NO se rompa en móvil
-      minWidth: 0,
-    }}
-  >
-    {/* ✅ Estado */}
     <button
       onClick={handleClickStatus}
       className="button-header-preop-title"
       style={{
-        width: "100%",
+        width: "auto",
         boxSizing: "border-box",
         whiteSpace: "nowrap",
-        height: 36,
+        height: 42, margin: 0, borderRadius: 8,
         position: "relative",
         paddingRight: selectedStatus ? "32px" : "8px",
       }}
@@ -976,10 +848,10 @@ const btnCompactSx = {
       <button
         className="button-header-preop-title"
         style={{
-          width: "100%",
+          width: "auto",
           boxSizing: "border-box",
           whiteSpace: "nowrap",
-          height: 36,
+          height: 42, margin: 0, borderRadius: 8,
         }}
       >
         Ver por Grupos
@@ -987,7 +859,7 @@ const btnCompactSx = {
     </Link>
 
     {/* ✅ Valor a Girar (FULL WIDTH en móvil) */}
-    <Box sx={{ gridColumn: { xs: "span 2", sm: "auto" }, width: "100%" }}>
+    <Box>
       <button
         className="button-header-preop-title"
         onClick={handleOpenModal}
@@ -995,7 +867,7 @@ const btnCompactSx = {
           width: "100%",
           boxSizing: "border-box",
           whiteSpace: "nowrap",
-          height: 36,
+          height: 42, margin: 0, borderRadius: 8,
         }}
       >
         Valor a Girar
@@ -1004,7 +876,7 @@ const btnCompactSx = {
     </Box>
 
     {/* ✅ DatePicker (FULL WIDTH en móvil) */}
-    <Box sx={{ gridColumn: { xs: "span 2", sm: "auto" }, width: "100%" }}>
+    <Box>
       <AdvancedDateRangePicker
         className="date-picker"
         onApply={handleDateRangeApply}
@@ -1013,15 +885,8 @@ const btnCompactSx = {
     </Box>
 
     {/* ✅ Menú CSV abajo derecha */}
-    <Box
-      sx={{
-        gridColumn: { xs: "span 2", sm: "auto" },
-        display: "flex",
-        justifyContent: { xs: "flex-end", sm: "flex-start" },
-        width: "100%",
-      }}
-    >
-      <IconButton onClick={handleMenuClickCSV} className="context-menu">
+    <Box display="flex" justifyContent="flex-end">
+      <IconButton aria-label="Más opciones" onClick={handleMenuClickCSV} className="context-menu">
         <MoreVertIcon />
       </IconButton>
 
@@ -1029,17 +894,13 @@ const btnCompactSx = {
         <MenuItem onClick={handleExportExcel}>Exportar a CSV</MenuItem>
       </Menu>
     </Box>
-  </Box>
-</Box>
+</ListToolbar>
 
 
        
       
-        {loading ? (
-  <TableSkeleton rows={8} columns={columns.length} />
-) : (
-      <Box sx={{ ...tableWrapperSx }}>
-        <CustomDataGrid
+        <Box sx={{ ...tableWrapperSx }}>
+        <CustomDataGrid loading={loading}
           className="main-list-data-grid operations-list-data-grid"
           rows={rows}
           columns={columns}
@@ -1073,7 +934,7 @@ const btnCompactSx = {
             '& .MuiDataGrid-virtualScroller': {
               overflowX: 'auto', // Oculta el scroll horizontal si no es necesario
             },
-          filter: loading ? 'blur(2px)' : 'none', // Efecto de desenfoque
+
           transition: 'filter 0.3s ease-out' // Transición suave
             
           }}
@@ -1165,7 +1026,6 @@ const btnCompactSx = {
           }}
         />
       </Box>
-      )}
     </>
     
   );

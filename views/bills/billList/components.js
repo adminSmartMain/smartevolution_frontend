@@ -5,7 +5,6 @@ import { ToastContainer } from "react-toastify"; import {
 } from "@mui/icons-material";
 import IntegrationInstructionsIcon from '@mui/icons-material/IntegrationInstructions';
 import AddBoxIcon from '@mui/icons-material/AddBox';
-import Skeleton from '@mui/material/Skeleton';
 import TuneIcon from '@mui/icons-material/Tune';
 import Chip from '@mui/material/Chip';
 
@@ -61,65 +60,6 @@ import {
 import FileSaver, { saveAs } from "file-saver";
 import moment from "moment";
 
-
-const TableSkeleton = ({ rows = 15, columns = 9 }) => {
-  return (
-    <Box
-      sx={{
-        border: '1px solid #e0e0e0',
-        borderRadius: '4px',
-        overflow: 'hidden',
-      }}
-    >
-      {/* Header */}
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: `repeat(${columns}, 1fr)`,
-          backgroundColor: '#f5f5f5',
-          borderBottom: '2px solid #e0e0e0',
-          px: 2,
-          py: 1,
-        }}
-      >
-        {Array.from({ length: columns }).map((_, i) => (
-          <Skeleton
-            key={i}
-            variant="text"
-            height={40}
-            sx={{ mx: 1 }}
-          />
-        ))}
-      </Box>
-
-      {/* Rows */}
-      {Array.from({ length: rows }).map((_, rowIndex) => (
-        <Box
-          key={rowIndex}
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: `repeat(${columns}, 1fr)`,
-            px: 2,
-            py: 1,
-            borderBottom: '1px solid #f0f0f0',
-          }}
-        >
-          {Array.from({ length: columns }).map((_, colIndex) => (
-            <Skeleton
-              key={colIndex}
-              variant="rectangular"
-              height={55}
-              sx={{
-                mx: 1,
-                borderRadius: '4px',
-              }}
-            />
-          ))}
-        </Box>
-      ))}
-    </Box>
-  );
-};
 
 const formatBillyDateTime = (value) =>
   value ? moment(value).format("DD/MM/YYYY HH:mm") : "Sin registro";
@@ -296,9 +236,6 @@ export const BillsComponents = () => {
   } = useFetch({ service: GetBillEvents, init: false });
 
 
-
-
-
   // Filters
 
 
@@ -360,8 +297,6 @@ export const BillsComponents = () => {
   };
 
 
-
-
   //CODIGO FILTRO FECHAS
   const handleDateRangeApply = (dateRange) => {
     // Actualiza solo las fechas manteniendo otros filtros
@@ -386,7 +321,6 @@ export const BillsComponents = () => {
   };
 
 
-
   const optionByChannel = [{ label: 'Autogestion', value: 'autogestion' }, { label: 'Manual', value: 'no-autogestion' }]
 
   // CODIGO DE MANEJO FILTRO POR CANAL
@@ -404,7 +338,6 @@ export const BillsComponents = () => {
   };
 
 
-
   const handleClearByChannel = () => {
     setSelectedOptionChannel(null);
     // Limpiar solo fechas en los filtros globales
@@ -414,7 +347,6 @@ export const BillsComponents = () => {
       page: 1
     });
   };
-
 
 
   const handleSelectTypeBill = (option) => {
@@ -437,10 +369,6 @@ export const BillsComponents = () => {
       page: 1
     });
   };
-
-
-
-
 
 
   const [filterApplied, setFilterApplied] = useState(false);
@@ -504,7 +432,6 @@ export const BillsComponents = () => {
       newFilters.startDate = tempFilters.startDate;
       newFilters.endDate = tempFilters.endDate;
     }
-
 
 
     // Si las fechas no están vacías, las agregamos
@@ -612,7 +539,6 @@ export const BillsComponents = () => {
   const handleCloseChannel = () => {
     setAnchorElChannel(null);
   };
-
 
 
   const handleDownload = (url, fileName) => {
@@ -1101,7 +1027,6 @@ export const BillsComponents = () => {
     ,
 
 
-
     {
       field: "actions",
       headerName: "Acciones",
@@ -1263,7 +1188,6 @@ export const BillsComponents = () => {
             </Menu>
 
 
-
             <Modal open={openDelete[0]} handleClose={handleCloseDelete}>
               <Box
                 display="flex"
@@ -1402,7 +1326,6 @@ export const BillsComponents = () => {
   };
 
 
-
   //EXPORT TABLE TO EXCEL
   const handleCloseMenuCSV = () => {
     setAnchorElCSV(null);
@@ -1449,7 +1372,6 @@ export const BillsComponents = () => {
   };
 
 
-
   const tableWrapperSx = {
     marginTop: 2,
     display: "flex",
@@ -1459,9 +1381,6 @@ export const BillsComponents = () => {
     minHeight: "420px",
     height: "auto",
   };
-
-
-
 
 
   const totalWidth = columns.reduce((sum, column) => sum + (column.width || 0), 0);
@@ -1795,7 +1714,6 @@ export const BillsComponents = () => {
         </Box>
 
 
-
       </Box>
 
       {/* Menu de selección de filtros */}
@@ -1917,10 +1835,7 @@ export const BillsComponents = () => {
         height="100%"
         sx={{ ...tableWrapperSx }}
       >
-        {loading ? (
-          <TableSkeleton rows={8} columns={columns.length} />
-        ) : (
-          <CustomDataGrid
+        <CustomDataGrid loading={loading}
             className="main-list-data-grid bills-list-data-grid"
             rows={bill}
             columns={columns}
@@ -1929,7 +1844,7 @@ export const BillsComponents = () => {
             disableSelectionOnClick
             disableColumnMenu
             rowHeight={56}
-            loading={false} // ya no lo necesita
+
 
 
             sx={{
@@ -1973,7 +1888,7 @@ export const BillsComponents = () => {
               '& .MuiDataGrid-virtualScroller': {
                 overflowX: 'auto', // Oculta el scroll horizontal si no es necesario
               },
-              filter: loading ? 'blur(2px)' : 'none', // Efecto de desenfoque
+
               transition: 'filter 0.3s ease-out' // Transición suave
 
             }}
@@ -2066,9 +1981,6 @@ export const BillsComponents = () => {
             }}
 
           />
-
-
-        )}
       </Box>
       <ToastContainer
         position="top-right"
