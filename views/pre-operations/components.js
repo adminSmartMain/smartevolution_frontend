@@ -561,7 +561,7 @@ const handleCloseMenu = () => {
     }
 
     if (errorDeleteOperation) {
-      Toast("Error al eliminar la operación", "error");
+      Toast(errorDeleteOperation.message || "Error al eliminar la operación", "error");
     }
 
     if (loadingDeleteOperation) {
@@ -1180,7 +1180,7 @@ const columns = [
                 />
               </MenuItem>
     
-              {!isOperationApproved && (
+              {!isOperationApproved && !hasSummary && (
                 <MenuItem onClick={(e) => {
                   e.stopPropagation();
                   handleCloseMenu();

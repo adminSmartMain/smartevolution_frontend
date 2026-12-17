@@ -65,3 +65,60 @@ test("preoperación: la ruta autorizada carga el formulario de operación", asyn
   await expect(page.locator("h4.legacy-page-title")).toHaveText("Registrar Operación");
   await expect(page.getByTestId("numero-operacion")).toBeVisible();
 });
+
+async function openSummary(page) {
+  await prepareAuthorizedPage(page, ["negotiations.update", "negotiations.view"]);
+  const pendingAccounts = ["Primero", "Segundo", "Tercero"].map((description, i) => ({
+    id: "discount-" + i, description, amount: 100, date: "2026-12-01", updated_at: null,
+  }));
+  await page.route("**/api/report/negotiationSummary?*", (route) => route.fulfill({ json: { data: {
+    id: "summary", opId: "4745", emitter: "Emisor", payer: "Pagador", billId: "FE-001",
+    date: "2026-12-01", expectedSummary: { billId: "FE-001", observations: "", manualAdjustment: "0" }, pendingAccounts, hasDetail: true, pendingToDeposit: 700,
+    valueToDiscount: 1000, emitterDeposits: [{
+      id: "deposit", amount: 30, client: "client", operation: "operation", accountType: "type",
+      accountingControls: [{ account: "account", type: "egress" }], state: true, updated_at: null, date: "2026-12-01",
+      bank: { id: "bank", description: "Banco" }, accountNumber: "123", beneficiary: "Beneficiario",
+    }],
+  } } }));
+  await page.goto("/administration/negotiation-summary?modify&id=summary&opId=4745");
+  await expect(page.locator("#billId")).toHaveValue("001");
+}
+
+test("resumen: anular el primer descuento conserva el último y envía la anulación explícita", async ({ page }) => {
+  await openSummary(page);
+  await page.route("**/api/report/negotiationSummary/summary", (route) => route.fulfill({ json: { error: false } }));
+  await page.getByRole("button", { name: "Anular descuento Primero" }).click();
+  await page.getByRole("button", { name: "Anular", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Anular descuento Tercero" })).toBeVisible();
+  const request = page.waitForRequest((req) => req.method() === "PATCH");
+  await page.getByRole("button", { name: /MODIFICAR/i }).first().click();
+  const payload = (await request).postDataJSON();
+  expect(payload.removedPendingAccountIds).toEqual(["discount-0"]);
+  expect(payload.pendingAccounts.map((row) => row.id)).toEqual(["discount-1", "discount-2"]);
+  expect(payload.expectedPendingAccounts).toHaveLength(3);
+  expect(payload.expectedDeposits).toEqual({ deposit: null });
+});
+
+test("resumen: un fallo al anular un giro conserva el registro", async ({ page }) => {
+  await openSummary(page);
+  await page.route("**/api/emitter-deposit/deposit", (route) => route.fulfill({
+    status: 409, json: { error: true, message: "El giro cambió" },
+  }));
+  await page.getByRole("button", { name: "Anular giro Beneficiario" }).click();
+  await page.getByRole("button", { name: "Anular", exact: true }).click();
+  await expect(page.getByText("El giro cambió").first()).toBeVisible();
+  await page.getByRole("button", { name: "Volver", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Anular giro Beneficiario" })).toBeVisible();
+});
+
+test("resumen: no anuncia éxito ni cierra el giro si la red falla", async ({ page }) => {
+  await openSummary(page);
+  await page.route("**/api/emitter-deposit/deposit", (route) => route.abort("failed"));
+  await page.getByRole("button", { name: "Editar giro Beneficiario" }).click();
+  await page.getByRole("button", { name: "Siguiente" }).click();
+  await page.getByRole("button", { name: "Siguiente" }).click();
+  await page.getByRole("button", { name: /modificar/i }).last().click();
+  await expect(page.getByText(/No se pudo confirmar el giro/).first()).toBeVisible();
+  await expect(page.getByText("Modificar giro-emisor")).toBeVisible();
+  await expect(page.getByText("Giro guardado")).toHaveCount(0);
+});

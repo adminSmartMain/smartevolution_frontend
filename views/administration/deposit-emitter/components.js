@@ -429,8 +429,9 @@ export const Deposit = ({ formik, option, ToastContainer }) => {
             {activeStep === steps.length - 1 ? (
               option === "register" || option === "modify" ? (
                 <MuiButton
-                  type="submit"
+                  type="button"
                   onClick={formik.handleSubmit}
+                  disabled={formik.isSubmitting}
                   sx={{
                     mb: 2,
                     boxShadow: "none",

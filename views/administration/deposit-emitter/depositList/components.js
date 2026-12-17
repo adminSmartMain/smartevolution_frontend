@@ -105,12 +105,23 @@ export const DepositListComponent = () => {
   const [open, setOpen] = useState([false, "", null]);
   const handleOpen = (deposit, id) => setOpen([true, deposit, id]);
   const handleClose = () => setOpen([false, "", null]);
-  const handleDelete = (id) => {
-    DeleteDepositById(id);
-    setOpen([false, "", null]);
-    setTimeout(() => {
-      setDeposit(deposit.filter((deposit) => deposit.id !== id));
-    }, 1000);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const handleDelete = async (id) => {
+    if (deleting) return;
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      const item = deposit.find((row) => row.id === id);
+      if (!item) return;
+      await DeleteDepositById(id, item.updated_at);
+      setDeposit((rows) => rows.filter((row) => row.id !== id));
+      handleClose();
+    } catch {
+      setDeleteError("No se confirmó la anulación. Recarga el listado para verificar el giro.");
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const columns = [
@@ -382,6 +393,7 @@ export const DepositListComponent = () => {
                     sx={{
                       ml: 2,
                     }}
+                    disabled={deleting}
                     onClick={() => handleDelete(open[2])}
                   >
                     Eliminar
@@ -419,6 +431,7 @@ export const DepositListComponent = () => {
 
         return {
           id: deposit.id,
+          updated_at: deposit.updated_at,
           edId: deposit.edId,
           beneficiary: deposit.beneficiary,
           amount: deposit.amount,
@@ -432,6 +445,7 @@ export const DepositListComponent = () => {
 
   return (
     <>
+{deleteError && <p role="alert">{deleteError}</p>}
 <Box sx={{ ...sectionTitleContainerSx }}>
 
    <Box className="view-header">
